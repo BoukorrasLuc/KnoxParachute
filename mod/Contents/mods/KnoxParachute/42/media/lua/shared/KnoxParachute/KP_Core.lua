@@ -19,7 +19,7 @@ require "KnoxParachute/KP_CanopyData"
 KnoxParachute = KnoxParachute or {}
 local KP = KnoxParachute
 
-KP.VERSION = "0.1.1"
+KP.VERSION = "0.1.2"
 KP.NET = "KnoxParachute"        -- nom de « module » de nos messages réseau
 KP.MODDATA = "KnoxParachute"
 
@@ -107,6 +107,21 @@ end
 function KP.dist2(ax, ay, bx, by)
     local dx, dy = bx - ax, by - ay
     return math.sqrt(dx * dx + dy * dy)
+end
+
+-- ---------------------------------------------------------------- la pose sous la voile
+-- Les nœuds d'animation du mod (media/AnimSets/player/*/KP_Canopy*.xml) jouent quand KP_Canopy est vraie.
+-- Leur pose est une image fixe de Bob_Idle_BarbellPress02 (bras tendus au-dessus de la tête) : le jeu lit
+-- la position dans l'animation dans la variable KP_CanopyGrip (m_TrackTimeToVariable, temps = durée ×
+-- valeur). 0,55 : au milieu du haut du mouvement (0,50 à 0,60), où les mains ne bougent pas. Sans cette
+-- variable, le jeu jouerait le développé en boucle : il faut la poser partout où l'on pose KP_Canopy (le
+-- jeu ne transmet ni l'une ni l'autre aux autres joueurs : chacun les pose sur les parachutistes qu'il voit).
+KP.GRIP_VAR = "KP_CanopyGrip"
+KP.GRIP_AT = 0.55
+
+function KP.setCanopyPose(player, on)
+    player:setVariable("KP_Canopy", on)     -- false plutôt que clearVariable : le jeu ne transmet pas clearVariable
+    if on then player:setVariable(KP.GRIP_VAR, KP.GRIP_AT) end
 end
 
 -- ---------------------------------------------------------------- l'objet porté au dos

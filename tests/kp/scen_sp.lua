@@ -37,7 +37,7 @@ local function record(H, proc, lp)
         end
         table.insert(log, { t = H.now, x = lp._x, y = lp._y, z = lp._z, v = lp._lfs, bf = lp._bFalling, st = lp._state,
                             canopy = lp._vars.KP_Canopy == true, block = lp._block, d3 = canopy3D, d2 = #frame.draws2D,
-                            back = back(lp), dx = lp._dx, dy = lp._dy })
+                            back = back(lp), dx = lp._dx, dy = lp._dy, grip = lp._vars.KP_CanopyGrip })
     end)
     return log
 end
@@ -71,6 +71,11 @@ local function checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, label)
         end
     end
     H:check(maxV <= 1.75 + 1e-9, string.format("%s : vitesse de chute %.3f sous la voile (doit rester ≤ 1,75, sous le seuil 1,871)", label, maxV))
+    -- pose : à chaque image avec KP_Canopy, l'image fixe KP_CanopyGrip doit être dans le haut immobile du
+    -- développé (0,50 à 0,60 de Bob_Idle_BarbellPress02, dev/pose_anim.py) ; sans elle, le jeu jouerait le
+    -- développé en boucle (bras qui montent et descendent)
+    local noGrip = count(log, function(f) return f.canopy and not (type(f.grip) == "number" and f.grip >= 0.5 and f.grip <= 0.6) end)
+    H:check(noGrip == 0, string.format("%s : pose sans image fixe (KP_CanopyGrip absente ou hors de 0,50..0,60) sur %d images", label, noGrip))
     H:check(falling == 0, string.format("%s : le jeu a vu une « chute » sous la voile (%d images)", label, falling))
     -- atterrissage du jeu sans « chute » (impact < 1,871) et sans dégâts
     local maxImpact = 0
@@ -429,6 +434,47 @@ SC[#SC + 1] = { "j2", "ouverture trop basse + image très longue : le jeu pose l
     print(string.format("   | chute dure à %.2f étage/s : pose rendue au jeu avant", hard.v))
 end }
 
+SC[#SC + 1] = { "j3", "toit au-dessus d'une pièce : la voile, et la voile qui retombe, éclairées par une case du dehors, jamais par la pièce sous le toit (test en jeu 0.1.1)", function(o)
+    -- Test en jeu de la 0.1.1 (2026-11-29) : posé sur le toit d'un immeuble plus bas (z = 4), la voile qui
+    -- retombe (dessinée de z = 4 à 3,6) était éclairée par le plancher de la pièce sous le toit, que le jeu
+    -- laisse noire vue de dehors : voile noire. Ici : le toit de la maison (étage 2), une pièce à l'étage 1.
+    -- Départ à z = 8 : la voile est en 3D (préchargement de 3 s fini) pendant la descente ET en retombant.
+    local H, proc, lp = newSP(o, { x = 12664.5, y = 1994.5, z = 8, worn = { [BACK] = OPEN } })
+    local OUT = { ground = true, water = true, roof = true }
+    local calls, landedAt = {}, nil
+    table.insert(H.frameProbes, function(p, frame)
+        if p ~= proc then return end
+        for _, c in ipairs(frame.calls3D) do
+            if c.ft:match("^KnoxParachute%.KP_Canopy_") and math.abs(c.x - lp._x) < 1.5 and math.abs(c.y - lp._y) < 1.5 then
+                table.insert(calls, { t = H.now, z = c.z, kind = c.sqKind, sqZ = c.sqZ, after = landedAt ~= nil })
+            end
+        end
+    end)
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 2), "voile pas rouverte")
+    H:runUntil(function() return lp._vars.KP_Canopy == false end, 15)
+    landedAt = H.now
+    H:run(0.7)
+    H:check(math.abs(lp._z - 2) < 0.001 and H.world:buildingAt(floor(lp._x), floor(lp._y)) == H.world.buildings[2],
+        string.format("posé en %.1f,%.1f z = %.3f : pas sur le toit de la maison (étage 2)", lp._x, lp._y, lp._z))
+    local during, after, bad, badAfter = 0, 0, 0, 0
+    local example
+    for _, c in ipairs(calls) do
+        if c.after then after = after + 1 else during = during + 1 end
+        if not OUT[c.kind] then
+            bad = bad + 1
+            if c.after then badAfter = badAfter + 1 end
+            example = example or c
+        end
+    end
+    H:check(during > 20, "voile pas dessinée en 3D pendant la descente (" .. during .. " images)")
+    H:check(after > 5, "voile qui retombe pas dessinée en 3D après l'atterrissage (" .. after .. " images)")
+    H:check(bad == 0, string.format("voile éclairée par une case « %s » de l'étage %s sur %d images (dont %d en retombant sur le toit) : noire en jeu",
+        example and example.kind or "?", example and tostring(example.sqZ) or "?", bad, badAfter))
+    local roofLit = count(calls, function(c) return c.after and c.kind == "roof" and c.sqZ == 2 end)
+    H:check(roofLit == after, string.format("voile qui retombe éclairée par le toit où il s'est posé sur %d images / %d seulement", roofLit, after))
+    print(string.format("   | %d images en descente, %d en retombant : toutes éclairées par le toit (étage 2), aucune par la pièce dessous", during, after))
+end }
+
 SC[#SC + 1] = { "k", "option « vitesse de descente » : 0,5 et 1,25, toujours sans dégâts", function(o)
     local parts = {}
     for _, k in ipairs({ 0.5, 1.25 }) do
@@ -585,16 +631,40 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
             need(T[k], lang .. " : " .. k)
         end
     end
-    -- nœuds d'animation
-    for _, f in ipairs({ "idle/KP_Canopy.xml", "movement/KP_CanopyMove.xml", "falling/KP_CanopyFall.xml" }) do
+    -- nœuds d'animation : pose sous la voile = image fixe de Bob_Idle_BarbellPress02 (bras tendus au-dessus de la
+    -- tête), choisie par la variable KP_CanopyGrip, dans les états principaux et dans les sous-états des mains
+    -- (un objet tenu ne doit pas rabaisser un bras : maskingleft / maskingright, test en jeu 0.1.1)
+    local ANIM = "Bob_Idle_BarbellPress02"
+    local core = U.readFile(o.root .. "/shared/KnoxParachute/KP_Core.lua")
+    need(core:match('KP%.GRIP_VAR = "KP_CanopyGrip"'), "KP_Core.lua : KP.GRIP_VAR = \"KP_CanopyGrip\"")
+    local nodes = {
+        { "idle/KP_Canopy.xml" }, { "movement/KP_CanopyMove.xml" }, { "falling/KP_CanopyFall.xml" },
+        { "maskingleft/KP_CanopyMaskL.xml", "Bip01_L_Clavicle", "Bip01_Prop2" },
+        { "maskingright/KP_CanopyMaskR.xml", "Bip01_R_Clavicle", "Bip01_Prop1" },
+    }
+    for _, nd in ipairs(nodes) do
+        local f = nd[1]
         local path = media .. "/AnimSets/player/" .. f
         if U.exists(path) then
             local x = U.readFile(path)
-            need(x:match("<m_Name>KP_Canopy</m_Name>") and x:match("<m_AnimName>Bob_EmoteSurrender</m_AnimName>")
-                and x:match("<m_ConditionPriority>10</m_ConditionPriority>"), f .. " : condition KP_Canopy, priorité 10, Bob_EmoteSurrender")
+            need(x:match("<m_Name>KP_Canopy</m_Name>%s*<m_Type>BOOL</m_Type>%s*<m_Value>true</m_Value>")
+                and x:match("<m_AnimName>" .. ANIM .. "</m_AnimName>")
+                and x:match("<m_TrackTimeToVariable>KP_CanopyGrip</m_TrackTimeToVariable>")
+                and x:match("<m_ConditionPriority>10</m_ConditionPriority>"), f .. " : condition KP_Canopy, priorité 10, " .. ANIM .. " fixée par KP_CanopyGrip")
+            for body in x:gmatch("<!%-%-(.-)%-%->") do
+                need(not body:find("--", 1, true), f .. " : « -- » dans un commentaire XML (interdit en XML)")
+            end
+            if nd[2] then
+                need(x:match("<boneName>Bip01</boneName>%s*<weight>0%.00</weight>") and x:match("<boneName>" .. nd[2] .. "</boneName>")
+                    and x:match("<boneName>" .. nd[3] .. "</boneName>") and x:match("<m_Priority>10</m_Priority>"),
+                    f .. " : os du bras (" .. nd[2] .. ", " .. nd[3] .. ", Bip01 à 0) et m_Priority 10 comme les nœuds du jeu")
+            else
+                need(x:match("hideEquippedHandL") and x:match("hideEquippedHandR"), f .. " : objets tenus cachés")
+            end
         else table.insert(errs, f .. " manque") end
     end
-    if S.gameFile("media/anims_X/Bob/Bob_EmoteSurrender.x") == false and gameItems then table.insert(errs, "Bob_EmoteSurrender absente du jeu") end
+    if S.gameFile("media/anims_X/Bob/" .. ANIM .. ".x") == false and gameItems then table.insert(errs, ANIM .. " absente du jeu") end
+    if S.gameFile("media/AnimSets/player/maskingleft/holdingbagleft.xml") == false and gameItems then table.insert(errs, "sous-état maskingleft absent du jeu") end
     if #errs > 0 then error("scripts : " .. table.concat(errs, " | "), 0) end
     print(string.format("   | %d objets, %d recettes (%d sacs acceptés), %d sons, %d modèles de voile%s", (function() local n = 0; for _ in pairs(items) do n = n + 1 end return n end)(),
         2, backpacks, 3, #D.open + #D.breathe, gameItems and " ; objets du jeu vérifiés dans ses scripts 42.22" or " (jeu absent : objets Base. non vérifiés)"))

@@ -95,7 +95,8 @@ paquets/s du jeu. Conseil aux administrateurs : `-KnoxParachute.pos` dans `Clien
 À chaque `OnTick`, pour chaque voile distante connue : hauteur = dernière hauteur reçue − vitesse de descente ×
 (temps depuis le message, 0,4 s au plus, + 0,1 s de trajet), jamais sous le sol annoncé ; cases 3 × 3 créées
 autour de la copie, de la position du serveur et du point 0,35 s plus loin, aux étages z − 1, z et z + 1 ;
-copie tenue à cette hauteur (setZ, setLastZ, chute remise à zéro), pose `KP_Canopy` vraie, regard, cri de chute
+copie tenue à cette hauteur (setZ, setLastZ, chute remise à zéro), pose `KP_Canopy` vraie (avec `KP_CanopyGrip`,
+l'image fixe de la pose, 0.1.2), regard, cri de chute
 coupé ; vent qui suit la voile. Voile oubliée après 3 s sans message. À la fermeture : pose remise à
 **faux** (le jeu ne transmet pas `clearVariable`), son d'atterrissage si `l`.
 
@@ -132,15 +133,27 @@ coupé ; vent qui suit la voile. Voile oubliée après 3 s sans message. À la f
   Bloodline ; ouverture et objet changé partout, descente vue par B (dans le monde, à la bonne hauteur, voile
   dessinée, pose), aucun dégât sur le serveur, sons une fois chacun, messages forgés, mort en l'air,
   reconnexion en l'air ; depuis la 0.1.1, un 3e joueur à la tour : K après une longue chute libre, refus une
-  seule fois, 2e parachute enfilé, 11 s sans `pos` ; `--selftest` : 14 versions cassées du mod, chacune attrapée.
+  seule fois, 2e parachute enfilé, 11 s sans `pos` ; depuis la 0.1.2, la voile d'un autre qui retombe sur un toit
+  au-dessus d'une pièce (éclairée par le toit) et l'image fixe de la pose chez le témoin ; `--selftest` : 16 versions
+  cassées du mod, chacune attrapée.
+- **Depuis la 0.1.2, solo** : toit au-dessus d'une pièce (la voile qui retombe n'est jamais éclairée par la pièce
+  sous le toit, cas du premier test en jeu), image fixe de la pose à chaque image sous la voile, nœuds d'animation.
 - **En jeu** : voir le README (« Multijoueur » et CHANGELOG).
 
 ## 9. Écarts avec les recherches
 
-- Pose sous la voile : `Bob_EmoteSurrender` (bras levés, jambes droites, boucle stable : lu dans le fichier
-  d'animation) plutôt que `Bob_IdleDriving` (assis) ou `Bob_Ladder_Idle` (une jambe pliée). Nœud aussi dans
-  `falling/` avec `bLandAnimFinished = true` au début (le jeu efface cette variable en entrant dans la chute,
+- Pose sous la voile : en 0.1.0 et 0.1.1, `Bob_EmoteSurrender` (mains en l'air) plutôt que `Bob_IdleDriving` (assis)
+  ou `Bob_Ladder_Idle` (une jambe pliée). Au premier test en jeu (0.1.1), on ne voyait qu'un bras levé : ses mains
+  ne montent qu'au sommet de la tête, coudes écartés, et la caméra du jeu cache sous la tête la main de son côté
+  (calcul sur le fichier `.x`, `dev/pose_anim.py`). Depuis la 0.1.2 : une image fixe de `Bob_Idle_BarbellPress02`
+  (développé à la barre, bras tendus au-dessus de la tête, à 0,55 de sa durée par `m_TrackTimeToVariable` =
+  `KP_CanopyGrip`), choisie parmi toutes les animations du dossier `Bob`, et des nœuds dans `maskingleft` /
+  `maskingright` pour qu'un objet tenu ne rabaisse pas un bras. Nœud aussi dans `falling/` avec
+  `bLandAnimFinished = true` au début (le jeu efface cette variable en entrant dans la chute,
   `PlayerFallingState.enter`) : l'état « falling » rend la main à « idle » dès que la chute du jeu s'arrête.
+- Lumière de la voile (0.1.2) : un vrai sol du dehors, le plus éclairé pour le joueur qui regarde, en partant de
+  l'étage des pieds (de l'étage où il s'est posé pour une voile qui retombe) ; jamais une pièce, que le jeu laisse
+  noire vue de dehors (voile noire au premier test en jeu, sur un toit).
 - Ouverture : la décroissance exponentielle de R01 § 2.2 ne rattrapait jamais la gravité ajoutée par le jeu à
   chaque image (écart stable de 0,7 étage/s à 60 images/s, trouvé par le banc) : elle porte maintenant sur la
   vitesse que le jeu atteindra après son calcul.

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Knox Parachute : sous la voile, le bras GAUCHE reste levé même avec un objet tenu dans la main gauche.
+     Pourquoi : quand la main secondaire tient un objet qui se tient d'une façon à lui (lampe, sac, seau, objet lourd… : pas une
+     arme ; InventoryItem.canPerformHandToHandWithItem), le jeu donne à la variable LeftHandMask le nom d'une pose de main
+     (IsoGameCharacter.getSecondaryHandMask → getHandMaskForItem, HeldItemMaskKey : holdingbagleft, HoldingTorchLeft…,
+     jeu 42.22.2) ; l'état idle (ou movement) ouvre alors le sous-état « maskingleft » (actiongroups/player/idle/to_maskingleft.xml :
+     LeftHandMask non vide ; il reste ouvert pendant une chute, actiongroups/player/falling/childTags.xml), qui rejoue
+     le bras gauche entier (os Bip01_L_Clavicle et ses enfants) PAR-DESSUS la pose du mod : un seul bras levé.
+     Ce nœud prend la place des nœuds du jeu de ce sous-état quand KP_Canopy est vraie (priorité de condition 10, les nœuds du jeu
+     n'en ont pas : AnimNode.compareSelectionConditions) et y rejoue la pose du mod : même animation, même image fixe
+     (KP_CanopyGrip, voir idle/KP_Canopy.xml), mêmes os que les nœuds du jeu (holdingbagleft.xml : Bip01 à 0, bras gauche,
+     Bip01_Prop2 qui porte l'objet de la main gauche). L'objet reste caché par les nœuds principaux (hideEquippedHandL). -->
+<animNode>
+	<m_Name>KP_CanopyMaskL</m_Name>
+	<m_Priority>10</m_Priority>
+	<m_ConditionPriority>10</m_ConditionPriority>
+	<m_AnimName>Bob_Idle_BarbellPress02</m_AnimName>
+	<m_BlendTime>0.25</m_BlendTime>
+	<m_BlendOutTime>0.20</m_BlendOutTime>
+	<m_SpeedScale>0.60</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_TrackTimeToVariable>KP_CanopyGrip</m_TrackTimeToVariable>
+	<m_Conditions x_name="2c9223ef-7c2e-414b-b49e-b4e83b7b4123">
+		<m_Name>KP_Canopy</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01</boneName>
+		<weight>0.00</weight>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_L_Clavicle</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Prop2</boneName>
+	</m_SubStateBoneWeights>
+</animNode>

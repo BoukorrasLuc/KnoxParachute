@@ -6,8 +6,10 @@ Un parachute à porter sur le dos : tu sautes du toit d'un immeuble, la voile s'
 les touches de déplacement et tu te poses au sol sans une égratignure. On le trouve (rarement) dans le
 matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu.
 
-Version **0.1.1** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; **pas encore testé en jeu**) ·
-solo et multijoueur (serveur dédié et « Héberger » ; multijoueur pas encore testé en jeu).
+Version **0.1.2** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; premier test en jeu, en solo, de la
+0.1.1 le 2026-11-29 : saut, descente, pilotage et atterrissage ✅ ; la 0.1.2 corrige la voile noire en retombant
+et la pose à un seul bras levé, ⏳ à revoir en jeu) · solo et multijoueur (serveur dédié et « Héberger » ;
+multijoueur pas encore testé en jeu).
 Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
 L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -23,7 +25,7 @@ L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
 *La voile telle que le jeu la dessine en 3D : 5 cases de large, 16 fuseaux vert olive et kaki, coutures et
 bande de renfort, 16 suspentes jusqu'aux épaules (le personnage gris n'est là que pour l'échelle : en jeu,
-c'est ton personnage, bras levés).*
+c'est ton personnage, les deux bras tendus au-dessus de la tête).*
 
 <details><summary>Plus d'images</summary>
 
@@ -179,12 +181,23 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
   (`IsoGameCharacter.updateInternal`) et, si son propre test refuse le pas, il ramène le personnage à cette
   position-là. Les déplacements normaux sont coupés par `setBlockMovement(true)` (vérifié :
   `IsoPlayer.updateMovementFromInput` sort tout de suite ; méthode éprouvée en jeu par Dragon Bloodline 0.2.2).
-  ⏳ Ce pilotage n'a pas encore été vu en jeu.
+  ✅ Vu en jeu (0.1.1, 2026-11-29 : 2,5 cases/s, 7 cases jusqu'au toit d'un immeuble plus bas) ; ⏳ pas encore
+  contre une façade.
 - **La pose.** La variable d'animation `KP_Canopy` (vraie sous la voile) fait jouer les nœuds du mod
-  (`media/AnimSets/player/idle`, `movement`, `falling`), priorité 10 : l'animation du jeu
-  `Bob_EmoteSurrender` (bras levés, boucle stable). Dans l'état « falling », le nœud pose
-  `bLandAnimFinished = true` : l'état rend la main à « idle » dès que la chute du jeu s'arrête (vérifié :
-  `actiongroups/player/falling/to_idle.xml`, `PlayerFallingState.enter` efface cette variable).
+  (`media/AnimSets/player/idle`, `movement`, `falling`), priorité de condition 10 : une **image fixe** de
+  l'animation du jeu `Bob_Idle_BarbellPress02` (développé à la barre), les deux bras tendus au-dessus de la tête.
+  L'image est choisie par la variable `KP_CanopyGrip` = 0,55 (`m_TrackTimeToVariable` : le jeu prend la position
+  dans l'animation = durée × variable, comme pour son geste de chargement d'un chargeur ; vérifié :
+  `AnimationTrack.getTrackTimeToVariable`) ; de 0,50 à 0,60, mains et pieds ne bougent pas (calcul sur le fichier
+  `.x` : `dev/pose_anim.py`). Pourquoi pas `Bob_EmoteSurrender` (0.1.0 et 0.1.1) : ses mains ne montent qu'au
+  sommet de la tête, coudes écartés, et la caméra du jeu cache sous la tête la main de son côté dans 6 directions
+  sur 8 : on ne voyait qu'un bras levé (premier test en jeu). Des nœuds du mod aussi dans les sous-états des mains
+  (`maskingleft`, `maskingright`) : sans eux, une lampe, un sac ou un seau tenu en main rejouerait un bras
+  par-dessus la pose (vérifié : `IsoGameCharacter.getSecondaryHandMask`, `getHandMaskForItem`,
+  `actiongroups/player/idle/to_maskingleft.xml`, `AnimNode.compareSelectionConditions`). Dans l'état « falling »,
+  le nœud pose `bLandAnimFinished = true` : l'état rend la main à « idle » dès que la chute du jeu s'arrête
+  (vérifié : `actiongroups/player/falling/to_idle.xml`, `PlayerFallingState.enter` efface cette variable).
+  ⏳ La nouvelle pose n'a pas encore été vue en jeu.
 - **Les objets.** Parachute plié, voile ouverte et parachute à replier sont trois objets (le jeu n'envoie aux
   autres joueurs que le type d'un objet porté). Ils sont échangés comme le jeu change un vêtement de forme
   (`ISClothingExtraAction:complete` : retirer, ajouter, porter, `sendClothing`, `syncVisuals`) ; en multijoueur,
@@ -192,9 +205,15 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
 - **La voile.** 9 modèles 3D immobiles (`.glb` générés par `make_canopy.py`, un par image) portés par des
   objets cachés `KnoxParachute.KP_Canopy_*` ; `Render3DItem` les dessine à la position du joueur dans
   `RenderOpaqueObjectsInWorld`, avec la lumière et le brouillard du jeu (méthode vérifiée en jeu par
-  Dragon Bloodline 0.2.1 : 1 unité du modèle = 1 case avec `undoCoreScale`, angle 0 = est). La lumière est
-  celle du sol sous la voile (première case pleine en descendant, `TreatAsSolidFloor`), jamais une case
-  d'air créée en multijoueur. Option du jeu « Affichage des objets 3D » coupée : images 2D de la même voile.
+  Dragon Bloodline 0.2.1 : 1 unité du modèle = 1 case avec `undoCoreScale`, angle 0 = est). La voile prend la
+  lumière de la case donnée à `Render3DItem`, telle que le jeu l'a calculée pour le joueur qui regarde
+  (`ItemModelRenderer.init` → `IsoGridSquare.interpolateLight`). Le mod lui donne un vrai sol **du dehors**, le
+  plus éclairé parmi : le sol sous la voile en partant de l'étage des pieds (de l'étage où il s'est posé pour une
+  voile qui retombe), la case où se tient le parachutiste, le sol de l'étage 0, la case du joueur qui regarde
+  (`TreatAsSolidFloor`, `isInARoom`, `getLightLevel`). Jamais une case d'air créée en multijoueur (pas de lumière
+  calculée), ni une pièce, que le jeu laisse noire vue de dehors : en 0.1.1, la voile qui retombait sur un toit
+  prenait la lumière de la pièce sous le toit et devenait noire (premier test en jeu). Option du jeu
+  « Affichage des objets 3D » coupée : images 2D de la même voile.
 - **Eau.** À moins de 4 étages du sol, si le sol dessous est de l'eau (`isWaterSquare`), la voile file vers la
   terre la plus proche (8 cases au plus) : se poser dans l'eau peut bloquer le personnage (recherche 01 § 4 ;
   le jeu refuse tout pas qui entre dans une case d'eau ou en sort, `CalculateCollide`, ce qui bloquait cette
@@ -213,8 +232,9 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
   ouverts).
 - **Retirer le mod** : les objets du mod disparaissent. Faire une copie de la sauvegarde avant. Ne pas le retirer
   pendant une descente.
-- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé ; trois nœuds d'animation ajoutés
-  (ils ne jouent que si `KP_Canopy` est vraie) ; quatre listes de butin de l'armée complétées.
+- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé ; cinq nœuds d'animation ajoutés
+  (attente, déplacement, chute, et les sous-états des deux mains ; ils ne jouent que si `KP_Canopy` est vraie) ;
+  quatre listes de butin de l'armée complétées.
 - **Mods en conflit connus** : aucun connu. Un mod qui change la chute du jeu ou l'emplacement « dos » pourrait
   gêner ⏳.
 
@@ -229,7 +249,7 @@ entend l'ouverture, le vent et l'atterrissage.
 | Objet porté changé (plié → ouvert → à replier) | le **serveur** | ✅ (banc) vu par le parachutiste et par tous les autres |
 | Pas de dégâts de chute | le **serveur** | ✅ (banc) le serveur fait tomber sa propre copie du joueur, posée à l'étage entier ; il remet sa chute à zéro à chaque tic pendant la descente et 3 s après (sans cela : dégâts au sol, montré par le banc) |
 | Parachutiste visible en l'air, à la bonne hauteur | chaque joueur | ✅ (banc) cases créées en l'air autour de lui (le jeu retire du monde un joueur au-dessus d'une case inexistante), hauteur exacte tenue (le jeu n'envoie que l'étage entier) |
-| Voile, pose bras levés, sons | chaque joueur | ✅ (banc) chacun les fait lui-même d'après l'état relayé par le serveur ; sons locaux (`playSoundImpl`), jamais en double |
+| Voile, pose bras tendus, sons | chaque joueur | ✅ (banc) chacun les fait lui-même d'après l'état relayé par le serveur (variables de la pose `KP_Canopy` et `KP_CanopyGrip` posées sur la copie du parachutiste ; voile qui retombe éclairée par le toit où il s'est posé) ; sons locaux (`playSoundImpl`), jamais en double |
 | Reconnexion en l'air | le jeu du joueur + le serveur | ✅ (banc) reposé au sol à la verticale, sans dégâts ; la voile devient « à replier » |
 | Messages forgés | le serveur | ✅ (banc) vérifiés (objet porté sur le serveur, distance, cadence, voile du bon joueur) |
 | Ouverture après une longue chute libre | le serveur | ✅ (banc) sa copie du joueur est en retard et à l'étage entier : il refuse une voile annoncée au-dessus d'elle, mais accepte en dessous autant que la chute a pu parcourir pendant ce retard |
@@ -243,14 +263,15 @@ de position par seconde pendant une descente) pour ne pas remplir le journal des
 **Tester à plusieurs** : « Héberger » depuis le menu, et un deuxième ordinateur qui rejoint la partie (le mod
 copié dans son `~/Zomboid/mods/`). Sauter du toit du parking pendant que l'autre regarde depuis la rue.
 
-**État** : banc hors jeu ✅ (0.1.1, 2026-11-28 : serveur + parachutiste + témoin + un 3e joueur à la tour,
-graines 1 à 11, latence 0 à 300 ms + 300 ms ; 14 versions cassées du mod attrapées). En jeu : ⏳ pas
-encore testé.
+**État** : banc hors jeu ✅ (0.1.2, 2026-11-29 : serveur + parachutiste + témoin + un 3e joueur à la tour,
+graines 1 à 11, latence 0 à 300 ms + 300 ms ; 16 versions cassées du mod attrapées). En jeu : ⏳ pas
+encore testé à plusieurs (le premier test en jeu, en solo, est dans le CHANGELOG, 0.1.2).
 
 ## Limites connues
 
-- Pas encore testé en jeu (voir le CHANGELOG pour la liste à vérifier). Le pilotage de la 0.1.1 (le mod
-  déplace lui-même le personnage) n'a pas encore été vu en jeu sans le mode « traverser les murs » ⏳.
+- Un seul test en jeu pour l'instant (0.1.1, solo, de jour, atterrissage sur un toit : voir le CHANGELOG pour la
+  liste à vérifier) ; les deux corrections de la 0.1.2 (lumière de la voile qui retombe, pose) restent à voir en
+  jeu ⏳. Le pilotage n'a pas encore été vu sans le mode debug, contre une façade ⏳.
 - **Manette** : ni pilotage ni touche d'ouverture (il reste l'ouverture automatique) ; la voile descend et
   glisse droit devant ⏳.
 - **Écran partagé** : seul le premier joueur a le parachute ; les joueurs 2 à 4 tombent comme sans parachute.
@@ -309,9 +330,10 @@ journal décrivent chaque ouverture, la descente (une ligne par seconde) et l'at
 | `media/lua/server/KnoxParachute/KP_Server.lua` | le serveur (vérifications, objet porté, chute de sa copie, relais) |
 | `media/lua/server/KnoxParachute/KP_Loot.lua` | butin |
 | `media/scripts/KnoxParachute/` | objets, recettes, sons, voile 3D (`KP_Canopy3D.txt`, généré) |
-| `media/AnimSets/player/*/KP_Canopy*.xml` | pose sous la voile |
+| `media/AnimSets/player/*/KP_Canopy*.xml` | pose sous la voile (attente, déplacement, chute, sous-états des mains) |
 | `make_canopy.py`, `make_assets.py` | génèrent la voile 3D, ses images 2D, les icônes, l'affiche, les sons et les images du README |
 | `tests/sim_kp.lua`, `tests/sim_mp.lua`, `tests/kp/` | bancs d'essai hors jeu (solo, multijoueur) |
+| `dev/pose_anim.py` | pose d'une animation du jeu (fichier `.x`) : mains, coudes, vue par la caméra du jeu ; recherche des poses bras levés |
 | `docs/plan.md`, `docs/recherche/` | plan technique et recherches |
 
 Installation pour tester : `ln -s "$PWD/mod" ~/Zomboid/Workshop/KnoxParachute`.
@@ -335,6 +357,10 @@ lua tests/sim_mp.lua mod/Contents/mods/KnoxParachute/42/media/lua              #
 lua tests/sim_mp.lua mod/Contents/mods/KnoxParachute/42/media/lua --selftest   # + versions cassées du mod
 ```
 
+Pose d'une animation du jeu (sans lancer le jeu) : `python3 -I -B dev/pose_anim.py pose <fichier .x> 0.55` (mains
+et coudes, vue par la caméra du jeu dans les 8 directions), `track` (la pose au fil de l'animation), `scan
+<dossier anims_X/Bob>` (les poses où les deux mains sont le plus haut).
+
 ## Sources et outils
 
 Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le code du jeu qui a raison.
@@ -344,7 +370,7 @@ Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le co
 Aucune : la voile 3D, les icônes, l'affiche et les sons sont générés par les scripts du dépôt
 (`make_canopy.py`, `make_assets.py`). Le parachute porté utilise le modèle et la texture du sac ALICE **du jeu**
 par leur nom (`ClothingItem = Bag_ALICEpack`, `WorldStaticModel = ALICE_Pack_Ground`) : aucun fichier du jeu
-n'est copié. La pose utilise une animation du jeu par son nom (`Bob_EmoteSurrender`).
+n'est copié. La pose utilise une animation du jeu par son nom (`Bob_Idle_BarbellPress02`, une image fixe).
 
 ### Code du jeu (42.22.2)
 
@@ -364,14 +390,17 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_EmoteSurren
 | Atterrissage dur : `bLandAnimFinished` effacée en entrant dans la chute ; sorties de l'état « falling » | `PlayerFallingState.enter` / `exit`, `media/actiongroups/player/falling/to_idle.xml`, `to_knockeddown.xml` |
 | Chute « ragdoll » : plus de chute du jeu | `IsoGameCharacter.isbFalling`, `shouldBeFalling`, `isRagdollFall` |
 | Position d'un joueur envoyée au serveur à l'étage entier (copie du serveur en retard) | `NetworkPlayerAI.setStatic` / `setMoving` (recherche Dragon Bloodline 06 § 1) |
-| Lumière d'un modèle dessiné par `Render3DItem` : celle de la case donnée | `Render3DItem` → `WorldItemModelDrawer.renderMain` → `ItemModelRenderer.init` (`IsoGridSquare.interpolateLight`) |
+| Lumière d'un modèle dessiné par `Render3DItem` : celle de la case donnée, calculée pour le joueur qui regarde (lumières de sommet) | `Render3DItem` → `WorldItemModelDrawer.renderMain` → `ItemModelRenderer.init` (`IsoGridSquare.interpolateLight`, `getVertLight`) |
+| Lumière d'une case pour un joueur ; case d'une pièce | `IsoGridSquare.getLightLevel` (`lighting[i].lightInfo`), `isInARoom` (`getRoom`, pièces de joueur) |
 | Geste du repliage : `PutInBag` (sac ouvert en main, bruit `CraftPackUnpack`) ; `MakeSheetSlingBag` et `Making` mettent une pièce de métal en main | `media/scripts/generated/timedactions.txt`, `recipes_sleepingbags_and_tents.txt` (`PackTent`, `PackSleepingBag`) |
 | Joueur distant retiré du monde sans case ; position à l'étage entier | `PlayerPacket.processClient` (recherche 01 § 3.3, Dragon Bloodline) |
 | Objet porté : vêtement au dos, échange sur le serveur, `setWornItem` → `syncClothing` envoyé à tous | `ISClothingExtraAction:complete`, `IsoGameCharacter.setWornItem`, `IsoPlayer.syncClothing` (recherche 02 § 2) |
 | Recette : clés, `flags[IsEmpty;IsNotWorn]`, 15 sacs à dos, durée affichée = time / 10 | `recipes_tailoring_leatherAndHide.txt`, `InputScript`, `ISCraftRecipeInfoBox.lua` (recherche 02 § 1) |
 | Touche K libre | `media/lua/shared/keyBinding.lua` |
 | `Hidden = true` ne change que les listes d'objets | `Item.DoParam`, `InventoryItem.isHidden` |
-| Animation `Bob_EmoteSurrender` : bras levés, boucle stable | `media/anims_X/Bob/Bob_EmoteSurrender.x`, `AnimSets/player/emote/looped.xml` |
+| Pose : `Bob_Idle_BarbellPress02`, bras tendus au-dessus de la tête de 0,50 à 0,60 de sa durée ; `Bob_EmoteSurrender` (0.1.1) : mains au niveau du crâne, coudes écartés | `media/anims_X/Bob/*.x` (calcul : `dev/pose_anim.py`) ; dossier chargé en entier : `media/scripts/generated/animations_meshes.txt` |
+| Image fixe d'une animation : temps = durée × variable | `AnimationTrack.getTrackTimeToVariable`, `tickCurrentTimeInternal`, `AnimLayer.startTrackGeneric` ; nœud du jeu `AnimSets/player/actions/InsertBullets.xml` |
+| Choix du nœud d'un état : priorité de condition d'abord ; sous-états des mains (objet tenu → un bras rejoué) | `AnimState.addNode` / `getAnimNodes`, `AnimNode.compareSelectionConditions` ; `IsoGameCharacter.getSecondaryHandMask` / `getPrimaryHandMask` / `getHandMaskForItem`, `HeldItemMaskKey`, `InventoryItem.canPerformHandToHandWithItem`, `actiongroups/player/idle/to_maskingleft.xml`, `AnimSets/player/maskingleft/holdingbagleft.xml` |
 | Butin : listes tirées par des pièces, chance par meuble | `ProceduralDistributions.lua`, `Distributions.lua`, `ItemPickerJava` (outils `pz_where.py`, `loot_chance.py`) |
 
 ### Documentation et outils de la communauté
@@ -396,7 +425,8 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_EmoteSurren
 | Outil | Rôle |
 |---|---|
 | `make_canopy.py`, `make_assets.py` (dépôt) | voile 3D, images, icônes, affiche, sons |
-| `tests/sim_kp.lua`, `tests/sim_mp.lua` (dépôt) | bancs d'essai hors jeu ; depuis la 0.1.1, la carte simulée crée ses cases en hauteur comme `IsoCell.PlaceLot` et le déplacement suit les collisions du jeu (`DoCollide`, `testCollideAdjacent`) |
+| `tests/sim_kp.lua`, `tests/sim_mp.lua` (dépôt) | bancs d'essai hors jeu ; depuis la 0.1.1, la carte simulée crée ses cases en hauteur comme `IsoCell.PlaceLot` et le déplacement suit les collisions du jeu (`DoCollide`, `testCollideAdjacent`) ; depuis la 0.1.2, ses cases ont une lumière (pièce vue de dehors : noire) |
+| `dev/pose_anim.py` (dépôt) | pose d'une animation du jeu calculée dans son fichier `.x` (mains, coudes, vue par la caméra du jeu dans les 8 directions) et recherche des poses bras levés dans tout le dossier `Bob` |
 | `pz_where.py`, `loot_chance.py`, `pz_map.py` (skill `pz-mod-docs`) | où trouver le parachute, chance par meuble, cartes (dessinées à partir des fichiers de carte du jeu : worldmap.xml, streets.xml, forest.pyramid.zip) |
 | `check_readme.py` (skill `pz-mod-docs`) | contrôle de ce README |
 | petit désassembleur de classes Java (dossier de travail, non versionné) | lecture du code du jeu sans l'exécuter |
@@ -412,8 +442,10 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_EmoteSurren
 
 ### Tests en jeu
 
-Pas encore faits (⏳). Les fichiers à lire après un test : `~/Zomboid/console.txt` (lignes `[KnoxParachute]`
-avec `-debug`) ; résultats dans [CHANGELOG.md](CHANGELOG.md).
+Premier test : 0.1.1, 2026-11-29, solo, `-debug` (lignes `[KnoxParachute]` de `~/Zomboid/console.txt`, vidéo de
+l'écran ; la sauvegarde, en lecture seule, pour l'inventaire du personnage) ; résultats dans
+[CHANGELOG.md](CHANGELOG.md) (0.1.2). Les fichiers à lire après un test : `~/Zomboid/console.txt` (lignes
+`[KnoxParachute]` avec `-debug`).
 
 ### Droits
 

@@ -2,6 +2,109 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.2 — 2026-11-29
+
+Corrections des deux défauts vus au premier test en jeu (celui de la 0.1.1). Les couleurs de la voile ne
+changent pas.
+
+**Test en jeu de la 0.1.1** (2026-11-29, solo, `-debug`, jeu 42.22.2 ; lignes `[KnoxParachute]` de
+`~/Zomboid/console.txt` et vidéo du test)
+- ✅ Ouverture automatique en sautant du toit du parking : à z = 8,59, 4,59 étages au-dessus du toit d'un
+  immeuble plus bas, vitesse de chute 2,03 ; voile complètement ouverte en 336 ms.
+- ✅ Descente à 1,30 étage/s (1,33 à 1,41 mesurés chaque seconde ; 2,25 au tout début de l'ouverture, avant
+  le freinage).
+- ✅ Pilotage : 2,50 cases/s, 7 cases vers le sud.
+- ✅ Atterrissage en douceur sur le toit de l'immeuble plus bas (z = 4) après 3,7 s ; aucune erreur, aucun
+  dégât ; le parachute est devenu « à replier ».
+- ❌ **Voile noire en retombant** après l'atterrissage sur le toit (vidéo, 7,8 et 8,1 s) ; pendant la descente,
+  elle était bien éclairée.
+- ❌ **Un seul bras levé** sous la voile (comme un salut), l'autre bras bas, près du sac.
+- ⏳ Repliage, atterrissage dans la rue, de nuit, multijoueur.
+
+**Corrigé**
+- **Voile noire en retombant.** Cause, prouvée : `Render3DItem` prend la lumière de la case qu'on lui donne
+  (`ItemModelRenderer.init` → `IsoGridSquare.interpolateLight` → `getVertLight(i, joueur)` : les lumières que le
+  jeu a calculées pour le joueur qui regarde). La voile qui retombe est dessinée de z = 4 à 3,6
+  (z − 0,4 × avancement) ; la 0.1.1 cherchait sa case à partir de l'étage `math.floor(z)` = 3 et prenait le
+  premier sol plein en descendant : le plancher de la pièce sous le toit, que le jeu laisse noire vue de dehors.
+  Pendant la descente, z ≥ 4 trouvait le toit, bien éclairé : d'où une voile noire seulement après l'atterrissage.
+  Le banc reproduit le défaut avec le code de la 0.1.1 (nouveau cas j3 : « voile éclairée par une case « room » de
+  l'étage 1 sur 28 images (dont 28 en retombant sur le toit) »). Maintenant (`Render.lightSquare`) : la recherche
+  part de l'étage des pieds (pour une voile qui retombe, l'étage où il s'est posé), et la case doit être un vrai
+  sol **du dehors** (`TreatAsSolidFloor`, pas `isInARoom`) ; cases essayées : le sol sous la voile, la case où se
+  tient le parachutiste (le sien), le sol de l'étage 0, la case du joueur qui regarde ; la plus éclairée pour ce
+  joueur gagne (`getLightLevel(joueur)`, la même source que `getVertLight`), le sol sous la voile à égalité.
+  Pareil pour les voiles des autres joueurs et quand elles retombent. Nouvelle ligne de journal :
+  `3D: collapsing canopy lit by square x,y,z (outdoor floor, light …)`.
+- **Un seul bras levé.** Ce que j'ai trouvé :
+  1. L'animation `Bob_EmoteSurrender` lève bien **les deux** mains : calcul de la pose dans le fichier
+     `media/anims_X/Bob/Bob_EmoteSurrender.x` (nouveau `dev/pose_anim.py`, contrôlé sur `Bob_Idle`, le salut
+     militaire et le « coucou ») : mains à 27 et 35 cm au-dessus de l'os de la tête (au niveau du crâne), à 40 cm
+     de chaque côté, coudes écartés à l'horizontale à hauteur des oreilles.
+  2. Aucune autre couche n'a baissé un bras pendant ce test. Les seules couches qui rejouent UN bras par-dessus
+     sont les sous-états des mains `maskingleft` / `maskingright` (variables `LeftHandMask` / `RightHandMask`,
+     posées d'après l'objet tenu : `IsoGameCharacter.getSecondaryHandMask` → `getHandMaskForItem`,
+     `InventoryItem.canPerformHandToHandWithItem` ; main vide ou arme : pas de masque) et le masque `RaiseHand`
+     en visant (`IsoPlayer.updateAimingStance`). Le personnage du test ne tenait rien qui ait un masque (sa
+     sauvegarde : vêtements, carte d'identité, porte-clés, parachute). Les autres sous-états de l'attente (`ext`,
+     `emote`, `actions`, `turning`) rejouent les deux bras ou les jambes. Les drapeaux `hideEquippedHand…` ne
+     cachent que les objets tenus.
+  3. C'est la caméra : vue par la caméra du jeu, pour la direction du saut (le sud), la main gauche, du côté de la
+     caméra, passe 5 px (au zoom 1) **sous** le sommet de la tête, et son coude, écarté vers la caméra, descend à
+     côté du sac ; la main droite est 5 px au-dessus. Sur les 8 directions, une main est sous le sommet de la tête
+     dans 6. On voit donc un bras levé et un bras bas : ce que montre la vidéo.
+
+  Choisi : une animation du jeu où les deux bras sont tendus au-dessus de la tête. Recherche dans les 1 638
+  animations du dossier `Bob` (debout, bassin à sa place, les deux mains le plus haut) : `Bob_Burpees` (haut du
+  saut : +52 cm, mains à 38 cm l'une de l'autre), `Bob_Idle_BarbellPress02` (+49 cm, 59 cm, immobile de 0,50 à
+  0,60 de l'animation), `Bob_ClimbRope` (une main après l'autre), `Bob_ClimbWindowGrab` (+48 cm, mais le corps
+  pend 1,3 m sous sa place : inutilisable), `Bob_EmoteSurrender` (+27 à +35, 79 cm). Retenu :
+  **`Bob_Idle_BarbellPress02` arrêtée à 0,55 de sa durée** : bras tendus en V au-dessus de la tête, mains sur la
+  barre (comme sur les élévateurs, 40 à 50 cm l'un de l'autre sur la voile), bassin et pieds comme au repos ; vue par la
+  caméra du jeu, les deux mains au-dessus du sommet de la tête dans les 8 directions (4 à 17 px). L'arrêt sur
+  image : `m_TrackTimeToVariable = KP_CanopyGrip` dans les nœuds (le jeu prend la position dans l'animation =
+  durée × variable : `AnimationTrack.getTrackTimeToVariable`, comme le nœud du jeu `InsertBullets.xml`), et le
+  Lua pose `KP_CanopyGrip = 0,55` avec `KP_Canopy` (`KP.setCanopyPose`), pour le parachutiste et, chez chaque
+  joueur, pour les parachutistes qu'il voit. Pourquoi pas l'image du burpee, un peu plus près des élévateurs :
+  sans la variable, le jeu jouerait l'animation en entier, et le développé (bras qui montent et descendent)
+  reste acceptable, pas le burpee (à plat ventre). La pose étant fixe, le passage de « falling » à « idle » à
+  l'ouverture ne la fait plus recommencer ; les évènements « Start » des nœuds (dont `bLandAnimFinished = true`)
+  partent toujours : au premier tic, le temps passe de 0 à 0,55 × durée (`AnimationTrack.tickCurrentTimeInternal`
+  → `invokeOnAnimStartedEvent` → `LiveAnimNode.invokeAnimStartTimeEvent`).
+
+  En plus : des nœuds du mod dans `maskingleft` et `maskingright` (`KP_CanopyMaskL.xml`, `KP_CanopyMaskR.xml`) :
+  une lampe, un sac, un seau ou un objet lourd tenu en main ne rabaisse plus un bras pendant la descente
+  (priorité de condition 10, au-dessus des nœuds du jeu : `AnimNode.compareSelectionConditions` ; mêmes os que
+  les nœuds du jeu `holdingbagleft.xml` / `holdingbagright.xml`). Choix de pose à revoir si l'utilisateur en
+  préfère une autre : les candidates et leurs chiffres sont ci-dessus (`dev/pose_anim.py scan`).
+
+**Bancs d'essai**
+- Solo : nouveau cas **j3** (toit de la maison, pièce dessous : la voile, et celle qui retombe, éclairées par le
+  toit ; échoue avec le code de la 0.1.1) ; à chaque image sous la voile, l'image fixe de la pose
+  (`KP_CanopyGrip` entre 0,50 et 0,60) ; les 5 nœuds d'animation (animation, variable, priorité, os des bras,
+  pas de « -- » dans les commentaires XML) et l'animation présente dans le jeu.
+- Multijoueur : nouvelle étape **c2** (le témoin voit la voile d'un autre retomber sur le toit de la maison :
+  éclairée par le toit) ; voile des autres éclairée seulement par un vrai sol du dehors ; pose du parachutiste
+  chez le témoin avec l'image fixe. `--selftest` : 16 versions cassées, dont 2 neuves (le choix de case de la
+  0.1.1 ; les observateurs sans `KP_CanopyGrip`) ; celle de la 0.1.0 remet maintenant tout son choix de case
+  (le nouveau a plusieurs protections).
+- Cases simulées : `isInARoom`, `getLightLevel` (dehors 0,8 ; pièce vue de dehors et case créée vide : 0).
+
+**Tests hors jeu** (2026-11-29)
+- ✅ `lua tests/sim_kp.lua mod/Contents/mods/KnoxParachute/42/media/lua` : 24 scénarios ; j3 : 95 images en
+  descente et 28 en retombant, toutes éclairées par le toit ; syntaxe Kahlua et 67 méthodes vérifiées dans
+  Umbrella 42.22.
+- ✅ `lua tests/sim_mp.lua mod/Contents/mods/KnoxParachute/42/media/lua` : 13 étapes ; graines 1 à 11,
+  latence 0 + 0, 150 + 100 et 300 + 300 ms.
+- ✅ `lua tests/sim_mp.lua … --selftest` : 16 versions cassées du mod, toutes attrapées.
+
+**Tests en jeu** (à faire)
+- ⏳ Se poser sur un toit : la voile qui retombe garde sa couleur (journal : `collapsing canopy lit by square …
+  (outdoor floor, …)`).
+- ⏳ Pose : les deux bras tendus au-dessus de la tête, quelle que soit la direction de la glissade ; aussi avec une
+  lampe ou un sac en main ; pas de retour au développé en boucle.
+- ⏳ Toujours à voir : repliage, atterrissage dans la rue, de nuit, multijoueur, et la liste de la 0.1.1.
+
 ## 0.1.1 — 2026-11-28
 
 Corrections après une relecture neuve du code de la 0.1.0 (13 points, chacun revérifié dans le code du jeu

@@ -1,14 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Knox Parachute : le personnage suspendu sous la voile, bras levés tenant les commandes. Anim du jeu Bob_EmoteSurrender (emote « mains en l'air », boucle stable : bras levés, jambes droites, vérifié dans media/anims_X/Bob/Bob_EmoteSurrender.x). Ne joue que si la variable KP_Canopy est vraie (posée par lua/client/KnoxParachute, sur chaque client pour chaque parachutiste) : priorité 10, au-dessus des nœuds du jeu ; pas d'os de déplacement (m_DeferredBoneName vide) : l'animation ne déplace pas le personnage, c'est le Lua qui le fait glisser. Mains vides affichées (objets tenus cachés). État « idle » : sous la voile, le personnage n'est plus en chute pour le jeu. -->
+<!-- Knox Parachute : le personnage suspendu sous la voile, les DEUX bras tendus au-dessus de la tête, mains sur les élévateurs.
+     C'est une image fixe d'une animation du jeu, Bob_Idle_BarbellPress02 (développé à la barre au-dessus de la tête ; fichier
+     media/anims_X/Bob du jeu, chargé avec tout le dossier Bob : scripts/generated/animations_meshes.txt), arrêtée en haut du mouvement :
+     m_TrackTimeToVariable = KP_CanopyGrip fait prendre au jeu la position dans l'animation dans cette variable
+     (temps = durée × KP_CanopyGrip : AnimationTrack.getTrackTimeToVariable, jeu 42.22.2 ; même mécanisme que le nœud du jeu
+     AnimSets/player/actions/InsertBullets.xml). Le Lua du mod la met à 0,55 (KP.GRIP_AT, avec KP_Canopy) : de 0,50 à 0,60 de
+     l'animation, les deux mains restent immobiles, bras tendus, environ 25 cm au-dessus du crâne et 59 cm l'une de l'autre, bassin
+     et pieds comme au repos (calcul sur le fichier .x : dev/pose_anim.py). Sans la variable, le jeu jouerait le développé en boucle.
+     Jusqu'à la 0.1.1 : Bob_EmoteSurrender (« mains en l'air ») ; ses mains ne montent qu'au sommet de la tête, coudes écartés à
+     l'horizontale : vue par la caméra du jeu, la main du côté de la caméra passe sous le haut de la tête dans 6 directions sur 8,
+     et l'on ne voyait qu'un bras levé (test en jeu du 2026-11-29). Ici, les deux mains sont au-dessus de la tête dans les 8.
+     Ne joue que si la variable KP_Canopy est vraie (posée par lua/client/KnoxParachute, sur chaque client pour chaque
+     parachutiste) : priorité de condition 10, au-dessus des nœuds du jeu ; pas d'os de déplacement (m_DeferredBoneName vide) :
+     l'animation ne déplace pas le personnage, c'est le Lua qui le fait glisser. Objets tenus cachés (hideEquippedHand), et
+     nœuds du mod aussi dans maskingleft / maskingright pour qu'un objet tenu ne rabaisse pas un bras.
+     État « idle » : sous la voile, le personnage n'est plus en chute pour le jeu. -->
 <animNode>
 	<m_Name>KP_Canopy</m_Name>
 	<m_ConditionPriority>10</m_ConditionPriority>
-	<m_AnimName>Bob_EmoteSurrender</m_AnimName>
+	<m_AnimName>Bob_Idle_BarbellPress02</m_AnimName>
 	<m_DeferredBoneName></m_DeferredBoneName>
 	<m_BlendTime>0.25</m_BlendTime>
 	<m_BlendOutTime>0.20</m_BlendOutTime>
 	<m_SpeedScale>0.60</m_SpeedScale>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_TrackTimeToVariable>KP_CanopyGrip</m_TrackTimeToVariable>
 	<m_Conditions x_name="f3e456a1-e43a-4ec9-a244-26dea12e41d6">
 		<m_Name>KP_Canopy</m_Name>
 		<m_Type>BOOL</m_Type>

@@ -13,7 +13,9 @@ local EDGE = { x = 12611.5, y = 1975.5 }
 local TOWER = { x = 12563.5, y = 1948.5, z = 26 }        -- toit-terrasse de la tour (world.lua)
 local TOWER_EDGE = { x = 12563.5, y = 1943.5 }            -- au nord, dans le vide
 local KEY_K = 37
-local SOLID = { ground = true, water = true, room = true, roof = true }
+-- cases qui peuvent éclairer une voile : un vrai sol DEHORS (une pièce vue de dehors est noire en jeu : test
+-- en jeu de la 0.1.1 ; une case d'air n'a pas de sol, une case créée vide pas de lumière : revue 0.1.0 § 5)
+local OUTSIDE = { ground = true, water = true, roof = true }
 
 local function back(p) local it = p._worn[BACK]; return it and it._ft or nil end
 local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
@@ -55,7 +57,8 @@ return function(o)
         end
         table.insert(seen, { t = H.now, inWorld = ra and ra._inWorld, z = ra and ra._z, x = ra and ra._x, y = ra and ra._y,
                              az = la._z, ax = la._x, ay = la._y, canopyVar = ra and ra._vars.KP_Canopy == true,
-                             drawn = canopyNear or #frame.draws2D > 0, aOpen = la._vars.KP_Canopy == true, lit = lit })
+                             drawn = canopyNear or #frame.draws2D > 0, aOpen = la._vars.KP_Canopy == true, lit = lit,
+                             grip = ra and ra._vars.KP_CanopyGrip })
     end)
     local serverMax = 0
     local canTicks = {}
@@ -97,7 +100,7 @@ return function(o)
     H:hold(A, Game.KEYMAP.Forward, false)
     H:hold(A, Game.KEYMAP.Left, false)
     H:check(landed, "A ne s'est pas posé", H:context())
-    local frames, inWorld, zok, drawn, pose, maxDz, darkLit, lit3D = 0, 0, 0, 0, 0, 0, 0, 0
+    local frames, inWorld, zok, drawn, pose, maxDz, darkLit, lit3D, gripOk = 0, 0, 0, 0, 0, 0, 0, 0, 0
     local firstOpen
     local dzs = {}
     for _, f in ipairs(seen) do
@@ -110,10 +113,15 @@ return function(o)
             table.insert(dzs, dz)
             if f.inWorld and dz < zTol and U.dist2(f.x, f.y, f.ax, f.ay) < xyTol then zok = zok + 1 end
             if f.drawn then drawn = drawn + 1 end
-            if f.canopyVar then pose = pose + 1 end
+            if f.canopyVar then
+                pose = pose + 1
+                -- image fixe de la pose (KP_CanopyGrip dans le haut immobile du développé, 0,50 à 0,60) : sans elle,
+                -- le jeu de B jouerait le développé en boucle sur la copie de A
+                if type(f.grip) == "number" and f.grip >= 0.5 and f.grip <= 0.6 then gripOk = gripOk + 1 end
+            end
             if f.lit then
                 lit3D = lit3D + 1
-                if not SOLID[f.lit] then darkLit = darkLit + 1 end
+                if not OUTSIDE[f.lit] then darkLit = darkLit + 1 end
             end
         end
     end
@@ -125,10 +133,11 @@ return function(o)
     H:check(zok / frames >= 0.95, string.format("chez B, A à la bonne place (±%.2f étage, ±%.1f case) sur %d images / %d seulement (écart de hauteur max %.2f)", zTol, xyTol, zok, frames, maxDz))
     H:check(drawn / frames >= 0.95, string.format("chez B, voile dessinée sur %d images / %d", drawn, frames))
     H:check(pose / frames >= 0.95, string.format("chez B, pose KP_Canopy sur la copie de A sur %d images / %d", pose, frames))
+    H:check(gripOk == pose, string.format("chez B, pose de A sans image fixe (KP_CanopyGrip) sur %d images / %d", pose - gripOk, pose))
     H:check(B.stats.created > 0, "B n'a créé aucune case en l'air")
-    -- la voile 3D éclairée par une vraie case (le sol sous elle), jamais par une case d'air (créée par B, ou
-    -- l'anneau sans sol autour d'un bâtiment) : revue 0.1.0 § 5
-    H:check(lit3D > 50 and darkLit == 0, string.format("chez B, voile de A éclairée par une case sans sol sur %d images / %d", darkLit, lit3D))
+    -- la voile 3D éclairée par un vrai sol du dehors (le sol sous elle), jamais par une case d'air (créée par B, ou
+    -- l'anneau sans sol autour d'un bâtiment : revue 0.1.0 § 5), ni par une pièce (test en jeu 0.1.1)
+    H:check(lit3D > 50 and darkLit == 0, string.format("chez B, voile de A éclairée par une case sans sol ou d'une pièce sur %d images / %d", darkLit, lit3D))
     ok("b", string.format("(%d images : dans le monde %d%%, bien placé %d%%, voile %d%%, écart de hauteur médian %.2f, max %.2f étage, %d cases créées chez B)",
         frames, floor(100 * inWorld / frames), floor(100 * zok / frames), floor(100 * drawn / frames), medDz, maxDz, B.stats.created))
 
@@ -148,6 +157,31 @@ return function(o)
     H:check(Game.loopsPlaying(A, "KP_Wind") == 0 and Game.loopsPlaying(B, "KP_Wind") == 0, "le vent joue encore")
     H:check(A.stats.invClient == 0 and B.stats.invClient == 0, "inventaire changé sur un client")
     ok("c", string.format("(chute max de la copie du serveur %.2f étage/s)", serverMax))
+
+    -- ------------------------------------------------------------ c2. voile qui retombe sur un toit, chez B
+    step("c2", "voile d'un autre joueur qui retombe sur un toit au-dessus d'une pièce : B l'éclaire par le toit, pas par la pièce dessous (test en jeu 0.1.1)")
+    -- Ce que fait View.drop quand A atterrit sur le toit de la maison (étage 2, pièce à l'étage 1) : une voile qui
+    -- retombe, dessinée de z = 2 à 1,6. En 0.1.1, sa lumière était cherchée à l'étage 1 : la pièce, noire en jeu.
+    local HOUSE = { x = 12664.5, y = 1994.5, z = 2 }
+    local KVB = B.env.KnoxParachute.View
+    table.insert(KVB.collapses, { x = HOUSE.x, y = HOUSE.y, z = HOUSE.z, hx = 1, hy = 0, at = B.env.getTimestampMs() })
+    local roofCalls, badRoof, badKind = 0, 0, nil
+    local probe = function(p, frame)
+        if p ~= B then return end
+        for _, c in ipairs(frame.calls3D) do
+            if c.ft:match("^KnoxParachute%.KP_Canopy_") and U.dist2(c.x, c.y, HOUSE.x, HOUSE.y) < 0.3 then
+                roofCalls = roofCalls + 1
+                if not (c.sqKind == "roof" and c.sqZ == HOUSE.z) then badRoof = badRoof + 1; badKind = badKind or (c.sqKind .. " étage " .. c.sqZ) end
+            end
+        end
+    end
+    table.insert(H.frameProbes, probe)
+    H:run(0.7)
+    for i, f in ipairs(H.frameProbes) do if f == probe then table.remove(H.frameProbes, i); break end end
+    H:check(roofCalls > 5, "chez B, voile qui retombe sur le toit pas dessinée en 3D (" .. roofCalls .. " images)")
+    H:check(badRoof == 0, string.format("chez B, voile de A qui retombe sur le toit éclairée par une case %s sur %d images / %d (noire en jeu)",
+        tostring(badKind), badRoof, roofCalls))
+    ok("c2", string.format("(%d images, toutes éclairées par le toit)", roofCalls))
 
     -- ------------------------------------------------------------ d. sons
     step("d", "sons : chaque joueur joue lui-même ouverture, vent, atterrissage, une seule fois (rien de relayé)")

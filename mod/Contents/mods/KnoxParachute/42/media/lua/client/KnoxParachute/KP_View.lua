@@ -12,8 +12,9 @@
 --   2. Chez nous, le jeu ferait tomber sa copie (elle est sur une case sans sol) puis la remonterait au
 --      paquet suivant : des saccades. On la tient à la hauteur exacte reçue du serveur (prolongée avec sa
 --      vitesse de descente entre deux messages), et on remet sa chute à zéro, à chaque image (OnTick).
---   3. La variable d'animation KP_Canopy (pose sous la voile) n'est pas transmise par le jeu : chaque
---      joueur la pose lui-même sur les copies des parachutistes qu'il voit (vrai, puis faux à l'atterrissage).
+--   3. Les variables d'animation KP_Canopy et KP_CanopyGrip (pose sous la voile) ne sont pas transmises par le
+--      jeu : chaque joueur les pose lui-même sur les copies des parachutistes qu'il voit (vrai, puis faux à
+--      l'atterrissage ; KP.setCanopyPose).
 --   4. Les sons (ouverture, vent, atterrissage) sont joués ici, pour ce joueur seulement (KP.playAt).
 -- En solo, il n'y a pas d'autres joueurs : rien ne se passe ici.
 
@@ -79,7 +80,7 @@ function View.drop(id, landed, x, y, z, n)
     if not r then return end
     r.wind = KP.loopStop(r.wind)
     local p = KP.playerByNetId(id)
-    if p and not p:isLocalPlayer() then p:setVariable("KP_Canopy", false) end      -- clearVariable n'est pas transmis
+    if p and not p:isLocalPlayer() then KP.setCanopyPose(p, false) end      -- KP_Core.lua (false : clearVariable n'est pas transmis)
     local px, py, pz = x or r.px or r.x, y or r.py or r.y, z or r.pz or r.z
     if landed then KP.playAt("KP_Land", px, py, pz) end
     table.insert(View.collapses, { x = px, y = py, z = pz, hx = r.hx, hy = r.hy, at = now() })
@@ -140,7 +141,7 @@ function View.update()
                 p:setFallTime(0)
                 p:setLastFallSpeed(0)
                 if p:isbFalling() then p:setbFalling(false) end
-                p:setVariable("KP_Canopy", true)
+                KP.setCanopyPose(p, true)          -- KP_Canopy + KP_CanopyGrip (image fixe de la pose), KP_Core.lua
                 if r.hx then p:setTargetAndCurrentDirection(r.hx, r.hy) end
                 if not r.quiet then
                     r.quiet = true

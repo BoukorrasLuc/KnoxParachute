@@ -62,31 +62,40 @@ local function collapseFrame(elapsed)
     return D.open[math.max(1, nOpen - k)], math.min(1, elapsed / COLLAPSE_MS)
 end
 
--- Toutes les voiles à dessiner : { key, name, x, y, z, hx, hy }.
+-- Toutes les voiles à dessiner : { key, name, x, y, z, hx, hy, lz, own }.
+--   lz  : hauteur des pieds du parachutiste, d'où part la recherche de la case qui éclaire la voile. Pour une
+--         voile qui retombe, c'est la hauteur où il s'est posé, PAS z : z descend de 0,4 étage sous le sol
+--         pendant que la voile s'affaisse (test en jeu de la 0.1.1 : posé sur un toit à z = 4, la voile
+--         dessinée de z = 4 à 3,6 cherchait sa lumière à l'étage 3, dans la pièce sous le toit → voile noire) ;
+--   own : le parachutiste de CE jeu (sa voile, ouverte ou qui retombe) : la case où il se tient est une
+--         bonne source de lumière (le toit où il vient de se poser).
 function Render.list()
     local out = {}
     local t = now()
     local player = getSpecificPlayer(0)
     local c = KP.Client and KP.Client.c
     if c and player then
+        local pz = player:getZ()
         table.insert(out, { key = "me", name = frameName(t - c.t0), x = player:getX(), y = player:getY(),
-                            z = player:getZ(), hx = c.hx, hy = c.hy })
+                            z = pz, hx = c.hx, hy = c.hy, lz = pz, own = player })
     end
     local col = KP.Client and KP.Client.collapse
     if col and t - col.at < COLLAPSE_MS then
         local name, f = collapseFrame(t - col.at)
-        table.insert(out, { key = "me-c", name = name, x = col.x, y = col.y, z = col.z - 0.4 * f, hx = col.hx, hy = col.hy })
+        table.insert(out, { key = "me-c", name = name, x = col.x, y = col.y, z = col.z - 0.4 * f, hx = col.hx, hy = col.hy,
+                            lz = col.z, own = player })
     end
     if KP.View then
         for id, r in pairs(KP.View.remote) do
             if r.px then
                 table.insert(out, { key = "r" .. tostring(id), name = frameName(t - r.openAt), x = r.px, y = r.py,
-                                    z = r.pz, hx = r.hx, hy = r.hy })
+                                    z = r.pz, hx = r.hx, hy = r.hy, lz = r.pz })
             end
         end
         for i, cc in ipairs(KP.View.collapses) do
             local name, f = collapseFrame(t - cc.at)
-            table.insert(out, { key = "c" .. i, name = name, x = cc.x, y = cc.y, z = cc.z - 0.4 * f, hx = cc.hx, hy = cc.hy })
+            table.insert(out, { key = "c" .. i, name = name, x = cc.x, y = cc.y, z = cc.z - 0.4 * f, hx = cc.hx, hy = cc.hy,
+                                lz = cc.z })
         end
     end
     return out
@@ -145,24 +154,51 @@ local function warmup(player, square)
     return warm.done
 end
 
--- Case qui éclaire la voile (Render3DItem prend la lumière de la case qu'on lui donne, WorldItemModelDrawer) :
--- le SOL sous la voile, c'est-à-dire la première case pleine en descendant (le sol de la rue, un toit), comme
--- Dragon Bloodline (DBL_Render.lua, vérifié en jeu). Pas la première case qui existe : en multijoueur,
--- chaque joueur crée des cases vides en l'air autour des parachutistes qu'il voit (KP_View.lua), sans sol ni
--- éclairage du jeu calculé ; la voile risquait d'y être dessinée sombre, voire noire (revue de la 0.1.0, § 5).
--- À défaut : la case de l'étage 0, puis la case du joueur qui regarde (jamais nil pour Render3DItem).
-local function lightSquare(e)
-    local cell = getCell()
-    if not cell then return nil end
-    local fx, fy = math.floor(e.x), math.floor(e.y)
-    for z = math.min(KP.MAX_Z, math.floor(e.z)), 0, -1 do
+-- Case qui éclaire la voile. Render3DItem prend la lumière de la case qu'on lui donne : WorldItemModelDrawer
+-- → ItemModelRenderer.init → IsoGridSquare.interpolateLight, qui mélange les 4 lumières de sommet de la case
+-- (getVertLight) calculées par le jeu POUR LE JOUEUR QUI REGARDE (jeu 42.22.2, vérifié dans le code). Il faut
+-- donc une case que le jeu éclaire pour lui, comme le ciel autour de la voile :
+--   - un vrai sol (TreatAsSolidFloor) : pas une case d'air ; en multijoueur, chaque joueur crée des cases
+--     vides en l'air autour des parachutistes qu'il voit (KP_View.lua), sans lumière calculée (revue 0.1.0 § 5) ;
+--   - DEHORS : jamais une case d'une pièce (isInARoom). Le jeu ne l'éclaire que si l'on voit dedans ; vue du
+--     toit ou de la rue, elle est noire. C'est le bug du test en jeu de la 0.1.1 : posé sur le toit d'un
+--     immeuble plus bas (z = 4), la voile qui retombe est dessinée de z = 4 à 3,6 ; l'ancienne recherche
+--     partait de l'étage math.floor(z) = 3 et prenait la première case pleine en descendant, le plancher de
+--     la pièce sous le toit → voile noire pendant qu'elle s'affaissait.
+-- Cases essayées : le sol sous la voile en partant de l'étage des pieds (e.lz : le toit où il s'est posé, pour
+-- une voile qui retombe), la case où se tient le parachutiste de ce jeu (e.own), le sol de l'étage 0, la case
+-- du joueur qui regarde. Parmi celles qui conviennent, la plus éclairée pour ce joueur (getLightLevel : la
+-- lumière que le jeu a calculée pour lui, la même source que getVertLight) ; à égalité, la première de la
+-- liste (le sol sous la voile). Si aucune ne convient (tout est intérieur) : la première qui existe, pour que
+-- la voile soit quand même dessinée (Render3DItem refuse une case nil).
+local function floorUnder(cell, fx, fy, lz)
+    for z = math.min(KP.MAX_Z, lz), 0, -1 do
         local sq = cell:getGridSquare(fx, fy, z)
         if sq and sq:TreatAsSolidFloor() then return sq end
     end
-    local ground = cell:getGridSquare(fx, fy, 0)
-    if ground then return ground end
-    local me = getSpecificPlayer(0)
-    return me and me:getCurrentSquare() or nil
+    return nil
+end
+
+function Render.lightSquare(e, playerIndex)
+    local cell = getCell()
+    if not cell then return nil end
+    local fx, fy = math.floor(e.x), math.floor(e.y)
+    -- + 0,01 : des pieds posés à z = 3,9999 (calcul en flottants) sont sur le sol de l'étage 4
+    local lz = math.floor((e.lz or e.z) + 0.01)
+    local best, bestLight, first = nil, -1, nil
+    local function consider(sq)
+        if not sq then return end
+        first = first or sq
+        if not sq:TreatAsSolidFloor() or sq:isInARoom() then return end
+        local l = sq:getLightLevel(playerIndex) or 0
+        if l > bestLight then best, bestLight = sq, l end
+    end
+    consider(floorUnder(cell, fx, fy, lz))
+    if e.own then consider(e.own:getCurrentSquare()) end
+    consider(cell:getGridSquare(fx, fy, 0))
+    local viewer = getSpecificPlayer(playerIndex)
+    if viewer then consider(viewer:getCurrentSquare()) end
+    return best or first, bestLight
 end
 
 -- Events.RenderOpaqueObjectsInWorld (playerIndex, x, y, z, case) : une fois par image, dans le dessin du monde.
@@ -176,11 +212,17 @@ function Render.drawWorld(playerIndex, x, y, z, square)
     local t = now()
     for _, e in ipairs(Render.list()) do
         local item = e.name and itemFor(e.name)
-        local sq = item and lightSquare(e)
+        local sq, light = nil, nil
+        if item then sq, light = Render.lightSquare(e, playerIndex) end
         if sq then
             Render3DItem(item, sq, e.x, e.y, e.z, rotation(e.hx, e.hy))
             Render.drawn3D[e.key] = t
             logOnce("drawn3d", string.format("3D: canopy drawn (%s) at %.1f,%.1f z=%.2f", e.name, e.x, e.y, e.z))
+            -- une ligne au premier dessin d'une voile qui retombe : la case qui l'éclaire (pour le prochain test)
+            if e.key == "me-c" or e.key == "c1" then
+                logOnce("lit-" .. e.key, string.format("3D: collapsing canopy lit by square %d,%d,%d (%s, light %.2f)",
+                    sq:getX(), sq:getY(), sq:getZ(), (light or -1) >= 0 and "outdoor floor" or "no outdoor floor found", light or -1))
+            end
         end
     end
 end

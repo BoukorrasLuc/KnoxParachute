@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Knox Parachute : sous la voile, le bras DROIT reste levé même avec un objet tenu dans la main droite.
+     Même raison que maskingleft/KP_CanopyMaskL.xml, pour la main principale : RightHandMask (getPrimaryHandMask) fait passer au
+     sous-état « maskingright », qui rejoue le bras droit (Bip01_R_Clavicle et ses enfants) par-dessus la pose du mod. Ce nœud y
+     rejoue la pose du mod quand KP_Canopy est vraie (priorité de condition 10) : même animation, même image fixe (KP_CanopyGrip),
+     mêmes os que les nœuds du jeu (holdingbagright.xml : Bip01 à 0, bras droit, Bip01_Prop1 qui porte l'objet de la main droite). -->
+<animNode>
+	<m_Name>KP_CanopyMaskR</m_Name>
+	<m_Priority>10</m_Priority>
+	<m_ConditionPriority>10</m_ConditionPriority>
+	<m_AnimName>Bob_Idle_BarbellPress02</m_AnimName>
+	<m_BlendTime>0.25</m_BlendTime>
+	<m_BlendOutTime>0.20</m_BlendOutTime>
+	<m_SpeedScale>0.60</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_TrackTimeToVariable>KP_CanopyGrip</m_TrackTimeToVariable>
+	<m_Conditions x_name="9681d1ab-5908-44cb-bbf3-e35d3a3802e7">
+		<m_Name>KP_Canopy</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01</boneName>
+		<weight>0.00</weight>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_R_Clavicle</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Prop1</boneName>
+	</m_SubStateBoneWeights>
+</animNode>

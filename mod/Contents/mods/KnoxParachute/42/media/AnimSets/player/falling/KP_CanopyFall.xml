@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Knox Parachute : le personnage suspendu sous la voile, bras levés tenant les commandes. Anim du jeu Bob_EmoteSurrender (emote « mains en l'air », boucle stable : bras levés, jambes droites, vérifié dans media/anims_X/Bob/Bob_EmoteSurrender.x). Ne joue que si la variable KP_Canopy est vraie (posée par lua/client/KnoxParachute, sur chaque client pour chaque parachutiste) : priorité 10, au-dessus des nœuds du jeu ; pas d'os de déplacement (m_DeferredBoneName vide) : l'animation ne déplace pas le personnage, c'est le Lua qui le fait glisser. Mains vides affichées (objets tenus cachés). État « falling » : pendant l'ouverture, le jeu est encore en chute ; ce nœud pose bLandAnimFinished = true dès le début, si bien que l'état « falling » rend la main à « idle » dès que la chute du jeu s'arrête (actiongroups/player/falling/to_idle.xml : bFalling faux ET bLandAnimFinished vrai), sans animation d'atterrissage. -->
+<!-- Knox Parachute : le personnage suspendu sous la voile, les deux bras tendus au-dessus de la tête (mains sur les élévateurs).
+     Même pose que idle/KP_Canopy.xml (pourquoi cette animation et cette image fixe : voir ce fichier) : Bob_Idle_BarbellPress02
+     arrêtée à KP_CanopyGrip = 0,55 de sa durée (m_TrackTimeToVariable). Ne joue que si KP_Canopy est vraie : priorité de
+     condition 10 ; pas d'os de déplacement ; objets tenus cachés.
+     État « falling » : pendant l'ouverture, le jeu est encore en chute ; ce nœud pose bLandAnimFinished = true dès le début, si bien
+     que l'état « falling » rend la main à « idle » dès que la chute du jeu s'arrête (actiongroups/player/falling/to_idle.xml :
+     bFalling faux ET bLandAnimFinished vrai), sans animation d'atterrissage. La pose étant une image fixe, ce passage de « falling »
+     à « idle » ne la fait pas recommencer. -->
 <animNode>
 	<m_Name>KP_CanopyFall</m_Name>
 	<m_ConditionPriority>10</m_ConditionPriority>
-	<m_AnimName>Bob_EmoteSurrender</m_AnimName>
+	<m_AnimName>Bob_Idle_BarbellPress02</m_AnimName>
 	<m_DeferredBoneName></m_DeferredBoneName>
 	<m_BlendTime>0.25</m_BlendTime>
 	<m_BlendOutTime>0.20</m_BlendOutTime>
 	<m_SpeedScale>0.60</m_SpeedScale>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_TrackTimeToVariable>KP_CanopyGrip</m_TrackTimeToVariable>
 	<m_Conditions x_name="42365afb-0af7-4bdd-93a9-eebf0ff12437">
 		<m_Name>KP_Canopy</m_Name>
 		<m_Type>BOOL</m_Type>

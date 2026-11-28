@@ -78,9 +78,25 @@ local MUTATIONS = {
       { ["client/KnoxParachute/KP_Client.lua"] = { { "local bx, by = Client.slide(player, c.vx * sdt, c.vy * sdt)",
           "player:moveUnmodded(c.vx * sdt, c.vy * sdt); local bx, by = false, false" } } },
       "n'a pas quitté les cases du parking" },
+    -- (la case qui éclaire la voile a plusieurs protections depuis la 0.1.2 : chaque mutation remet donc tout le
+    -- choix d'une ancienne version, à la place de l'appel à Render.lightSquare)
     { "voile des autres éclairée par la première case qui existe, même créée vide (0.1.0, revue § 5)",
-      { ["client/KnoxParachute/KP_Render.lua"] = { { "if sq and sq:TreatAsSolidFloor() then return sq end", "if sq then return sq end" } } },
+      { ["client/KnoxParachute/KP_Render.lua"] = { { "        if item then sq, light = Render.lightSquare(e, playerIndex) end\n",
+          "        if item then\n            local cell = getCell()\n            for zz = math.min(KP.MAX_Z, math.floor(e.z)), 0, -1 do\n"
+          .. "                sq = sq or cell:getGridSquare(math.floor(e.x), math.floor(e.y), zz)\n            end\n"
+          .. "            sq = sq or getSpecificPlayer(0):getCurrentSquare()\n        end\n" } } },
       "éclairée par une case sans sol" },
+    -- 0.1.2 : les deux défauts du premier test en jeu (2026-11-29), chacun remis seul, doivent être attrapés
+    { "voile éclairée comme en 0.1.1 : premier sol sous l'étage math.floor(z), pièce comprise (test en jeu : voile noire)",
+      { ["client/KnoxParachute/KP_Render.lua"] = { { "        if item then sq, light = Render.lightSquare(e, playerIndex) end\n",
+          "        if item then\n            local cell = getCell()\n            for zz = math.min(KP.MAX_Z, math.floor(e.z)), 0, -1 do\n"
+          .. "                local s2 = cell:getGridSquare(math.floor(e.x), math.floor(e.y), zz)\n"
+          .. "                if not sq and s2 and s2:TreatAsSolidFloor() then sq = s2 end\n            end\n"
+          .. "            sq = sq or cell:getGridSquare(math.floor(e.x), math.floor(e.y), 0) or getSpecificPlayer(0):getCurrentSquare()\n        end\n" } } },
+      "qui retombe sur le toit" },
+    { "les autres joueurs posent KP_Canopy sans l'image fixe de la pose (KP_CanopyGrip) : développé en boucle",
+      { ["client/KnoxParachute/KP_View.lua"] = { { "KP.setCanopyPose(p, true)", "p:setVariable(\"KP_Canopy\", true)" } } },
+      "sans image fixe" },
     { "serveur : z du message comparé à sa copie à 3 étages près dans les deux sens (0.1.0, revue § 3)",
       { ["server/KnoxParachute/KP_Server.lua"] = { { "    if z > sz + Z_ABOVE then return false end\n    local fall = KP.clamp(Net.num(f) or 0, 0, FALL_MAX)\n    if z < sz - (Z_SLACK + fall * LAG_S) then return false end",
           "    if math.abs(z - sz) > Z_SLACK then return false end" } } },

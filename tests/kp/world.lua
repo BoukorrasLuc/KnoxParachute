@@ -145,6 +145,19 @@ end
 function Square.m:isSolidFloor() return self:TreatAsSolidFloor() end
 function Square.m:isWaterSquare() return self._kind == "water" end
 function Square.m:isOutside() return self._kind ~= "room" end
+-- IsoGridSquare.isInARoom : case d'une pièce (getRoom, ou pièce construite par un joueur)
+function Square.m:isInARoom() return self._kind == "room" end
+-- IsoGridSquare.getLightLevel(joueur) : la lumière que le jeu a calculée pour ce joueur (lighting[i].lightInfo,
+-- la même source que les lumières de sommet qu'utilise Render3DItem). Dans le banc, tous les joueurs sont
+-- dehors : les cases du dehors ont la lumière du jour (0,8, comme getDayLightStrength du banc) ; une pièce vue
+-- de dehors est noire (le jeu n'éclaire que les pièces où l'on voit : la voile noire du test en jeu de la
+-- 0.1.1) ; une case créée vide par le mod n'a pas de lumière calculée (revue 0.1.0 § 5).
+function Square.m:getLightLevel(i)
+    if type(i) ~= "number" then error("getLightLevel(numéro du joueur) : nombre attendu", 2) end
+    local k = self._kind
+    if k == "room" or k == "created" then return 0 end
+    return 0.8
+end
 function Square.m:getFloor() if self:TreatAsSolidFloor() then return self end return nil end
 -- IsoGridSquare.getWall(bNorth) : le mur du bord nord (vrai) ou ouest (faux) de cette case, ou nil
 local WallObj = Strict.class("IsoObject_Wall", IsoObject)

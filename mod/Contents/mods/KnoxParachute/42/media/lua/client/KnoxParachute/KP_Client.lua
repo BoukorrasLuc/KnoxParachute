@@ -25,7 +25,9 @@
 -- dans le ciel (clôture du rez-de-chaussée, bord d'un toit plus bas, bord de l'eau). Revue de la 0.1.0, § 1.
 --
 -- Pose : la variable d'animation KP_Canopy = vrai fait jouer les nœuds du mod (media/AnimSets/player/*/
--- KP_Canopy*.xml : bras levés tenant les commandes, à la place de la chute ou de l'attente).
+-- KP_Canopy*.xml : les deux bras tendus au-dessus de la tête, mains sur les élévateurs, à la place de la chute
+-- ou de l'attente ; aussi dans maskingleft / maskingright, pour qu'un objet tenu ne rabaisse pas un bras).
+-- C'est une image fixe d'une animation du jeu, choisie par KP_CanopyGrip (KP.setCanopyPose, KP_Core.lua).
 --
 -- Multijoueur (docs/plan.md) : ce jeu décide de la descente (comme la position d'un joueur, qui est
 -- toujours décidée par son propre jeu) et prévient le serveur (KP.toServer) : « open » à l'ouverture,
@@ -105,8 +107,7 @@ end
 
 -- ---------------------------------------------------------------- ouvrir
 local function lockPose(player, on)
-    player:setVariable("KP_Canopy", on)        -- false plutôt que clearVariable : même règle partout (le jeu
-                                               -- ne transmet pas clearVariable en multijoueur)
+    KP.setCanopyPose(player, on)               -- KP_Canopy (+ KP_CanopyGrip : image fixe de la pose), KP_Core.lua
     player:setBlockMovement(on)
 end
 
