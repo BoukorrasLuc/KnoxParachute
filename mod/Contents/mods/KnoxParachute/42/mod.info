@@ -1,0 +1,5 @@
+name=Knox Parachute
+id=KnoxParachute
+description=A craftable parachute: jump from a high building and land safely. Works in single player and multiplayer.
+modversion=0.0.1
+versionMin=42.22
