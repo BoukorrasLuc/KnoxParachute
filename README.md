@@ -6,7 +6,7 @@ Un parachute à porter sur le dos : tu sautes du toit d'un immeuble, la voile s'
 les touches de déplacement et tu te poses au sol sans une égratignure. On le trouve (rarement) dans le
 matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu.
 
-Version **0.1.0** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; **pas encore testé en jeu**) ·
+Version **0.1.1** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; **pas encore testé en jeu**) ·
 solo et multijoueur (serveur dédié et « Héberger » ; multijoueur pas encore testé en jeu).
 Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
 L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -72,7 +72,7 @@ Listes du jeu utilisées : `ArmySurplusBackpacks`, `ArmyStorageOutfit`, `LockerA
 | Recette | Compétence | Outils (gardés) | Ingrédients (où les trouver) |
 |---|---|---|---|
 | **Coudre un parachute** (`KP_SewParachute`), 60 s, sur une table ou un plan de travail | Couture 4 | une aiguille ; des ciseaux ou un couteau tranchant (ils s'usent un peu) | **un sac à dos vide, pas porté** : sac d'école (5 modèles), sac de randonnée (2), grand sac de randonnée (2), sac de survie, sac ALICE (3), sac à dos en cuir ou en bâche ; **4 draps** (chambres, salles de bain, placards, salons : partout) ; **4 cordes** — corde ou corde de draps (granges, stations-service, magasins de bricolage ; la corde de draps se fabrique avec des draps) ; **10 utilisations de fil** (une bobine en a 20 : merceries, ateliers de cuir, chambres) ; **2 utilisations de ruban adhésif** (un rouleau en a 4 : remises, garages, entrepôts) |
-| **Replier le parachute** (`KP_RepackParachute`), 30 s, partout | Couture 2 | — | le **parachute à replier** (ou une voile ouverte que tu ne portes pas, par exemple ramassée sur un corps). Aucun matériau perdu |
+| **Replier le parachute** (`KP_RepackParachute`), 30 s, partout, avec le geste du jeu pour remballer une tente (la toile fourrée dans un sac) | Couture 2 | — | le **parachute à replier** (ou une voile ouverte que tu ne portes pas, par exemple ramassée sur un corps). Aucun matériau perdu |
 
 Les deux recettes sont connues d'office (pas de livre à lire). La Couture monte en déchirant des vêtements,
 en cousant des pièces sur les vêtements troués, etc.
@@ -96,15 +96,22 @@ en cousant des pièces sur les vêtements troués, etc.
    Sur la carte du jeu (touche M), active « Noms de rues » et cherche William St. En mode debug ou pour un
    admin : `/teleportto 12633,1976,9`.
 3. **Sauter** : le bord du toit a une rambarde. Approche-toi et **maintiens la touche Interagir (E) au
-   moins une demi-seconde** : le personnage enjambe la rambarde et tombe (geste du jeu ; ⏳ à confirmer
-   sur ce toit). Sur un bord sans rambarde, il suffit d'avancer dans le vide.
+   moins une demi-seconde** : le personnage enjambe la rambarde et tombe (geste du jeu quand l'autre côté
+   n'est pas sûr ; ⏳ à confirmer sur ce toit). **Avancer dans le vide ne marche pas partout** : là où il
+   n'y a pas de rambarde, le jeu arrête souvent le pas au bord, comme un mur invisible. Il le fait quand,
+   au-delà du bord, il n'a pas de case à cet étage, ou seulement une case sans sol sans case en dessous :
+   c'est le cas à plus d'une case des murs du bâtiment et à la limite des morceaux de carte de 8 × 8 cases.
+   Une fenêtre d'étage ne s'enjambe pas vers le vide (avec une corde de draps, on descend le long de la
+   corde) ⏳. Un trou dans un plancher ne fait tomber que jusqu'au plancher du dessous.
 4. **La voile s'ouvre** toute seule environ 0,3 s après le départ (2 étages de vide au moins), avec le
-   message « Voile ouverte ! ». Option décochée : appuie sur **K** pendant la chute (à partir de 1,5 étage
-   de vide ; plus bas, le message « Trop bas pour ouvrir le parachute » s'affiche et tu tombes normalement).
-5. **Se diriger** : les touches de déplacement habituelles (avant = haut de l'écran) font glisser la voile,
-   2,5 cases par seconde au plus ; sans touche, elle avance lentement droit devant. Le personnage regarde
-   dans le sens de la glissade. Les murs t'arrêtent (pas de passe-muraille). Pendant la descente, le
-   personnage ne peut ni marcher, ni courir, ni attaquer.
+   message « Voile ouverte ! ». Option décochée : appuie sur **K** pendant la chute (la voile s'ouvre dès
+   que la touche s'enfonce ; à partir de 1,5 étage de vide ; plus bas, le message « Trop bas pour ouvrir le
+   parachute » s'affiche et tu tombes normalement). Au sol, K ne fait rien et n'affiche rien.
+5. **Se diriger** : les touches de déplacement habituelles (avant = haut de l'écran ; la touche principale
+   ou la touche de secours de Options > Touches) font glisser la voile, 2,5 cases par seconde au plus ; sans
+   touche, elle avance lentement droit devant. Le personnage regarde dans le sens de la glissade. Les murs
+   **à ta hauteur** t'arrêtent (pas de passe-muraille) ; tu passes au-dessus des clôtures, des maisons plus
+   basses et du bord de l'eau. Pendant la descente, le personnage ne peut ni marcher, ni courir, ni attaquer.
 6. **Se poser** : depuis le toit du parking, environ 7 secondes de descente. Les pieds se posent sans
    animation de chute et sans dégât ; la voile retombe, « Atterrissage réussi » s'affiche, et le parachute
    devient **Parachute à replier** dans l'inventaire.
@@ -115,8 +122,8 @@ en cousant des pièces sur les vêtements troués, etc.
 
 | Action | Touche par défaut |
 |---|---|
-| Parachute : ouvrir la voile | K (libre dans le jeu 42.22 : aucune action du jeu ne l'utilise) |
-| Se diriger sous la voile | les touches de déplacement du jeu (celles de Options > Touches) |
+| Parachute : ouvrir la voile | K (libre dans le jeu 42.22 : aucune action du jeu ne l'utilise) ; agit dès l'appui, seulement pendant une chute |
+| Se diriger sous la voile | les touches de déplacement du jeu (celles de Options > Touches, principale et de secours) |
 
 ### Options de partie (page « Knox Parachute »)
 
@@ -156,10 +163,23 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
   0,35 étage après le départ) ; l'écart entre la vitesse et celle de la voile fond avec une constante de
   0,15 s. Le cri de chute que le jeu lance au-dessus de 1,5 étage est coupé (`stopPlayerVoiceSound("DeathFall")`,
   comme le jeu à l'atterrissage ; vérifié : `PlayerFallingState.enter`, `IsoPlayer.handleLandingImpact`).
-- **Se diriger.** `player:moveUnmodded(dx, dy)` ajoute un déplacement à l'image ; le jeu l'applique avec ses
-  collisions (`IsoMovingObject.preupdate` / `postupdate` / `DoCollide`) : les murs bloquent. Les
-  déplacements normaux sont coupés par `setBlockMovement(true)` (vérifié : `IsoPlayer.updateMovementFromInput`
-  sort tout de suite ; méthode éprouvée en jeu par Dragon Bloodline 0.2.2).
+  La touche K est lue avec `OnKeyStartPressed`, l'événement de l'appui (vérifié : `GameKeyboard.update` ;
+  `OnKeyPressed` part au relâchement). Ouverture trop basse : si le jeu va poser le personnage avec une
+  vraie chute pendant l'ouverture, le mod lui rend la pose juste avant (animation de chute et mise à
+  genoux du jeu ; vérifié : `actiongroups/player/falling/to_idle.xml`, `to_knockeddown.xml`).
+- **Se diriger.** Le mod déplace lui-même le personnage (`setX`, `setY`) et teste les murs **à sa hauteur** :
+  entre deux cases voisines de son étage, `IsoGridSquare.isBlockedTo` (mur, fenêtre ou porte fermée), ou le
+  mur du bon bord (`getWall`) quand une seule des deux cases existe ; une rambarde arrête seulement juste
+  au-dessus de son sol (`isHoppableTo`) ; près du bas d'un étage, les murs de l'étage du dessous comptent
+  aussi. Pourquoi pas le déplacement du jeu (`moveUnmodded`) : en l'air, le jeu teste les murs de la case qui
+  existe **sous** le personnage (le sol ou un toit plus bas), et refuse tout pas qui change cette case de plus
+  d'un étage : des murs invisibles dans le ciel (vérifié : `IsoMovingObject.setCurrentSquareFromPosition`,
+  `DoCollide`, `postupdate`, `IsoGridSquare.testCollideAdjacent`, `CalculateCollide`, `IsoCell.PlaceLot`).
+  `setX` tient bon : le jeu note l'ancienne position après `OnPlayerUpdate`
+  (`IsoGameCharacter.updateInternal`) et, si son propre test refuse le pas, il ramène le personnage à cette
+  position-là. Les déplacements normaux sont coupés par `setBlockMovement(true)` (vérifié :
+  `IsoPlayer.updateMovementFromInput` sort tout de suite ; méthode éprouvée en jeu par Dragon Bloodline 0.2.2).
+  ⏳ Ce pilotage n'a pas encore été vu en jeu.
 - **La pose.** La variable d'animation `KP_Canopy` (vraie sous la voile) fait jouer les nœuds du mod
   (`media/AnimSets/player/idle`, `movement`, `falling`), priorité 10 : l'animation du jeu
   `Bob_EmoteSurrender` (bras levés, boucle stable). Dans l'état « falling », le nœud pose
@@ -172,10 +192,16 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
 - **La voile.** 9 modèles 3D immobiles (`.glb` générés par `make_canopy.py`, un par image) portés par des
   objets cachés `KnoxParachute.KP_Canopy_*` ; `Render3DItem` les dessine à la position du joueur dans
   `RenderOpaqueObjectsInWorld`, avec la lumière et le brouillard du jeu (méthode vérifiée en jeu par
-  Dragon Bloodline 0.2.1 : 1 unité du modèle = 1 case avec `undoCoreScale`, angle 0 = est). Option du jeu
-  « Affichage des objets 3D » coupée : images 2D de la même voile.
+  Dragon Bloodline 0.2.1 : 1 unité du modèle = 1 case avec `undoCoreScale`, angle 0 = est). La lumière est
+  celle du sol sous la voile (première case pleine en descendant, `TreatAsSolidFloor`), jamais une case
+  d'air créée en multijoueur. Option du jeu « Affichage des objets 3D » coupée : images 2D de la même voile.
 - **Eau.** À moins de 4 étages du sol, si le sol dessous est de l'eau (`isWaterSquare`), la voile file vers la
-  terre la plus proche (8 cases au plus) : se poser dans l'eau peut bloquer le personnage (recherche 01 § 4).
+  terre la plus proche (8 cases au plus) : se poser dans l'eau peut bloquer le personnage (recherche 01 § 4 ;
+  le jeu refuse tout pas qui entre dans une case d'eau ou en sort, `CalculateCollide`, ce qui bloquait cette
+  fuite en 0.1.0).
+- **Parachute changé en l'air.** Retirer la voile ouverte du dos, ou enfiler un autre parachute plié à sa
+  place, ferme la voile (chez le joueur et sur le serveur) : on tombe, et le parachute plié enfilé s'ouvre à
+  son tour (il servira et sera à replier).
 - **Partie rechargée en l'air.** Le jeu ne sauvegarde pas la vitesse de chute : au chargement, la voile ouverte
   portée est rouverte tout de suite (solo).
 
@@ -206,6 +232,9 @@ entend l'ouverture, le vent et l'atterrissage.
 | Voile, pose bras levés, sons | chaque joueur | ✅ (banc) chacun les fait lui-même d'après l'état relayé par le serveur ; sons locaux (`playSoundImpl`), jamais en double |
 | Reconnexion en l'air | le jeu du joueur + le serveur | ✅ (banc) reposé au sol à la verticale, sans dégâts ; la voile devient « à replier » |
 | Messages forgés | le serveur | ✅ (banc) vérifiés (objet porté sur le serveur, distance, cadence, voile du bon joueur) |
+| Ouverture après une longue chute libre | le serveur | ✅ (banc) sa copie du joueur est en retard et à l'étage entier : il refuse une voile annoncée au-dessus d'elle, mais accepte en dessous autant que la chute a pu parcourir pendant ce retard |
+| Ouverture refusée par le serveur | le jeu du parachutiste | ✅ (banc) la voile se ferme une fois ; plus d'ouverture automatique avant le sol, touche K de nouveau après 3 s |
+| Jeu du parachutiste figé (plus de nouvelles 10 s) | le serveur | ✅ (banc) la voile n'est plus montrée aux autres, mais la copie reste protégée jusqu'à la fin de la plus longue descente possible (160 s) et la voile reprend dès que le joueur redonne des nouvelles |
 
 **Pour l'administrateur** : rien à régler. L'anti-triche de vitesse du jeu (20 cases/s à l'horizontale) n'est
 pas touché (2,5 cases/s au plus). Conseil : ajouter `-KnoxParachute.pos` à `ClientCommandFilter` (5 messages
@@ -214,18 +243,28 @@ de position par seconde pendant une descente) pour ne pas remplir le journal des
 **Tester à plusieurs** : « Héberger » depuis le menu, et un deuxième ordinateur qui rejoint la partie (le mod
 copié dans son `~/Zomboid/mods/`). Sauter du toit du parking pendant que l'autre regarde depuis la rue.
 
-**État** : banc hors jeu ✅ (0.1.0, 2026-11-28 : serveur + parachutiste + témoin, latence jusqu'à 300 ms ;
-6 versions cassées du mod attrapées). En jeu : ⏳ pas encore testé.
+**État** : banc hors jeu ✅ (0.1.1, 2026-11-28 : serveur + parachutiste + témoin + un 3e joueur à la tour,
+graines 1 à 11, latence 0 à 300 ms + 300 ms ; 14 versions cassées du mod attrapées). En jeu : ⏳ pas
+encore testé.
 
 ## Limites connues
 
-- Pas encore testé en jeu (voir le CHANGELOG pour la liste à vérifier).
-- Le pilotage se fait au clavier (touches de déplacement) ; à la manette, la voile descend et glisse droit
-  devant ⏳.
+- Pas encore testé en jeu (voir le CHANGELOG pour la liste à vérifier). Le pilotage de la 0.1.1 (le mod
+  déplace lui-même le personnage) n'a pas encore été vu en jeu sans le mode « traverser les murs » ⏳.
+- **Manette** : ni pilotage ni touche d'ouverture (il reste l'ouverture automatique) ; la voile descend et
+  glisse droit devant ⏳.
+- **Écran partagé** : seul le premier joueur a le parachute ; les joueurs 2 à 4 tombent comme sans parachute.
+- **Chute « ragdoll »** (personnage renversé près d'un bord par un véhicule ou un zombie, physique du B42) :
+  la voile ne s'ouvre pas. Le jeu ne fait alors plus sa chute habituelle (`IsoGameCharacter.isbFalling` faux,
+  `shouldBeFalling` faux), et c'est cette chute que le mod freine : rien de simple à faire.
 - Un sac à dos et le parachute ne se portent pas en même temps (même emplacement « dos »).
 - Toits en pente et grandes étendues d'eau sous le point d'atterrissage ne sont pas traités à part ⏳.
 - Zombies au sol : rien de spécial, on se pose debout au milieu d'eux (se diriger avant).
-- Retirer le parachute du dos en plein vol (menu de l'inventaire) ferme la voile : on tombe.
+- Retirer le parachute du dos en plein vol (menu de l'inventaire) ferme la voile : on tombe. Enfiler un
+  autre parachute plié à la place ferme aussi la voile ; le nouveau s'ouvre ensuite s'il reste assez de
+  hauteur (2 étages).
+- Avancer dans le vide depuis un bord sans rambarde est souvent refusé par le jeu (mur invisible, voir
+  [Dans le jeu](#dans-le-jeu)) : enjamber une rambarde.
 - Si le jeu rame très fort (une image de près d'une seconde), on peut voir un instant l'animation de chute
   du jeu, sans dégâts.
 - Chez les autres joueurs, le parachutiste est montré avec le retard du réseau (environ 0,1 à 0,3 étage plus
@@ -316,9 +355,17 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_EmoteSurren
 | Durée de l'image de la chute | `GameTime.getTimeDelta` |
 | Un client ne calcule pas ses dégâts ; le serveur, si (impact de sortie de chute, copie à l'étage entier, dt × 0,16) | `IsoPlayer.handleLandingImpact`, `StatePacket.processServer`, `PlayerFallingState.processOnExit`, `IsoPlayer.updateRemotePlayer` (recherche 01 § 3.1) |
 | Cri de chute lancé et coupé | `PlayerFallingState.enter` (`playerVoiceSound("DeathFall")`), `IsoPlayer.handleLandingImpact` (`stopPlayerVoiceSound`) |
-| `bLandAnimFinished` effacée en entrant dans la chute | `PlayerFallingState.enter` |
-| Sortie de l'état « falling » | `media/actiongroups/player/falling/to_idle.xml` |
-| `moveUnmodded` = déplacement de l'image, appliqué avec collisions ; `setBlockMovement` coupe le déplacement normal | `IsoPlayer.moveUnmodded`, `IsoMovingObject.moveUnmoddedInternal`, `preupdate`, `postupdate`, `IsoPlayer.updateMovementFromInput` |
+| En l'air, les collisions du jeu se font sur la case qui existe sous le personnage ; le jeu refuse le pas si cette case change de plus d'un étage, ou s'il entre dans une case d'eau ou en sort ; une collision ramène à la position notée après `OnPlayerUpdate` (d'où le pilotage du mod avec `setX` / `setY`) | `IsoPlayer.moveUnmodded`, `IsoMovingObject.setCurrentSquareFromPosition`, `DoCollide`, `postupdate`, `setX`, `IsoGameCharacter.updateInternal` (`setLastX`), `IsoGridSquare.testCollideAdjacent`, `CalculateCollide` |
+| Cases en hauteur : créées seulement là où la carte a des tuiles, et leurs 8 voisines du même morceau de 8 × 8 cases | `IsoCell.PlaceLot` |
+| Murs entre deux cases voisines | `IsoGridSquare.isBlockedTo` (`isWallTo`, `isEdgeElementTo`), `getWall(bNorth)`, `isHoppableTo`, `TreatAsSolidFloor` |
+| `setBlockMovement` coupe le déplacement normal | `IsoPlayer.updateMovementFromInput` |
+| Touches : `OnKeyStartPressed` à l'appui, `OnKeyPressed` au relâchement ; touche de secours d'une action | `GameKeyboard.update`, `Core.getAltKey`, `GameKeyboard.isKeyDown(String)` |
+| Enjamber une rambarde vers le vide en tenant Interagir 0,5 s | `IsoPlayer.doContextHopOverFence` (`isSafeToClimbOver`, `timePressedContext`) |
+| Atterrissage dur : `bLandAnimFinished` effacée en entrant dans la chute ; sorties de l'état « falling » | `PlayerFallingState.enter` / `exit`, `media/actiongroups/player/falling/to_idle.xml`, `to_knockeddown.xml` |
+| Chute « ragdoll » : plus de chute du jeu | `IsoGameCharacter.isbFalling`, `shouldBeFalling`, `isRagdollFall` |
+| Position d'un joueur envoyée au serveur à l'étage entier (copie du serveur en retard) | `NetworkPlayerAI.setStatic` / `setMoving` (recherche Dragon Bloodline 06 § 1) |
+| Lumière d'un modèle dessiné par `Render3DItem` : celle de la case donnée | `Render3DItem` → `WorldItemModelDrawer.renderMain` → `ItemModelRenderer.init` (`IsoGridSquare.interpolateLight`) |
+| Geste du repliage : `PutInBag` (sac ouvert en main, bruit `CraftPackUnpack`) ; `MakeSheetSlingBag` et `Making` mettent une pièce de métal en main | `media/scripts/generated/timedactions.txt`, `recipes_sleepingbags_and_tents.txt` (`PackTent`, `PackSleepingBag`) |
 | Joueur distant retiré du monde sans case ; position à l'étage entier | `PlayerPacket.processClient` (recherche 01 § 3.3, Dragon Bloodline) |
 | Objet porté : vêtement au dos, échange sur le serveur, `setWornItem` → `syncClothing` envoyé à tous | `ISClothingExtraAction:complete`, `IsoGameCharacter.setWornItem`, `IsoPlayer.syncClothing` (recherche 02 § 2) |
 | Recette : clés, `flags[IsEmpty;IsNotWorn]`, 15 sacs à dos, durée affichée = time / 10 | `recipes_tailoring_leatherAndHide.txt`, `InputScript`, `ISCraftRecipeInfoBox.lua` (recherche 02 § 1) |
@@ -349,7 +396,7 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_EmoteSurren
 | Outil | Rôle |
 |---|---|
 | `make_canopy.py`, `make_assets.py` (dépôt) | voile 3D, images, icônes, affiche, sons |
-| `tests/sim_kp.lua`, `tests/sim_mp.lua` (dépôt) | bancs d'essai hors jeu |
+| `tests/sim_kp.lua`, `tests/sim_mp.lua` (dépôt) | bancs d'essai hors jeu ; depuis la 0.1.1, la carte simulée crée ses cases en hauteur comme `IsoCell.PlaceLot` et le déplacement suit les collisions du jeu (`DoCollide`, `testCollideAdjacent`) |
 | `pz_where.py`, `loot_chance.py`, `pz_map.py` (skill `pz-mod-docs`) | où trouver le parachute, chance par meuble, cartes (dessinées à partir des fichiers de carte du jeu : worldmap.xml, streets.xml, forest.pyramid.zip) |
 | `check_readme.py` (skill `pz-mod-docs`) | contrôle de ce README |
 | petit désassembleur de classes Java (dossier de travail, non versionné) | lecture du code du jeu sans l'exécuter |

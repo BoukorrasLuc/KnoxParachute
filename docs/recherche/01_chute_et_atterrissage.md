@@ -121,6 +121,11 @@ vitesses en niveaux/s.
     `ISWorldObjectContextMenu.lua:38`) : **sauter par une fenêtre n'est pas prévu** ⏳.
   - **Bord sans rambarde** : `IsoGridSquare.CalculateCollide@0-15` ne bloque une voisine nulle qu'en mode
     pathfinding (`iload_3`) : on peut **sortir du bord en marchant** ⏳ (drapeaux de la matrice non vérifiés).
+    **Corrigé en 0.1.1 (revue de la 0.1.0, § 2) : le plus souvent, non.** La voisine nulle n'est pas testée :
+    le jeu prend la case *descendue* (`setCurrentSquareFromPosition`), souvent le sol, et
+    `testCollideAdjacent@33-66` refuse le pas si |dz| > 1. Si la voisine existe sans sol au même étage,
+    `CalculateCollide@3033-3104` refuse le pas quand la case sous elle n'existe pas. En hauteur, les cases
+    n'existent que sur les tuiles et leurs 8 voisines du même morceau de 8 × 8 cases (`IsoCell.PlaceLot`).
 - Web : seulement des témoignages, par ex. un « skyscraper » de Louisville de plus de 20 étages
   ([commentaires Workshop](https://steamcommunity.com/sharedfiles/filedetails/comments/3386545793?l=english)).
 
@@ -160,6 +165,10 @@ vidé au dernier `exit`, et seul `DoLand` le remplit.
   `nx/ny` (`IsoMovingObject.moveUnmoddedInternal`), `postupdate` applique `DoCollide`, et
   `IsoPlayer.moveUnmodded` refait `setCurrentSquareFromPosition` : **les murs bloquent, sans noclip**. 2 à
   3 cases/s, glisse avant d'environ 1 case/s (voile ram-air), `faceLocation` dans le sens du vol.
+  **Corrigé en 0.1.1 (revue de la 0.1.0, § 1)** : en l'air, ces murs sont ceux de la case qui existe *sous*
+  le personnage, et un pas qui change cette case de plus d'un étage est refusé (`testCollideAdjacent`) :
+  murs invisibles dans le ciel. Le mod déplace lui-même le personnage (`setX`/`setY`) et teste les murs à sa
+  hauteur (`KP_Client.lua`, `Client.slide`).
 
 ### 2.4 Pose « sous la voile »
 - **Comme DBL** : nœuds AnimSet du mod dans `media/AnimSets/player/idle/` et `movement/`, `m_ConditionPriority`

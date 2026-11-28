@@ -52,10 +52,10 @@ mod reprend les méthodes (réseau, cases créées, pose d'animation, voile 3D, 
 | Moment | Ce que fait le mod (client/KnoxParachute/KP_Client.lua) |
 |---|---|
 | Ouverture automatique | dans `OnPlayerUpdate` : parachute plié porté, le jeu fait tomber (`isbFalling` ou vitesse ≥ 1,871), au moins **2 étages** sous les pieds (+ marge si la chute est déjà rapide) ; option `AutoOpen` |
-| Ouverture à la touche | touche **K** (libre dans le jeu 42.22 : `keyBinding.lua`), vitesse ≥ 0,5, au moins **1,5 étage** ; sinon message « trop bas » |
+| Ouverture à la touche | touche **K** (libre dans le jeu 42.22 : `keyBinding.lua`), lue à l'appui (`OnKeyStartPressed`, 0.1.1), vitesse ≥ 0,5, au moins **1,5 étage** ; sinon message « trop bas » ; rien au sol |
 | Ouverture | pose `KP_Canopy` vraie, `setBlockMovement(true)`, cri de chute du jeu coupé (`stopPlayerVoiceSound("DeathFall")`), son, message `open` au serveur ; la vitesse rejoint celle de la voile (l'écart fond avec une constante de 0,15 s) |
 | Descente | dans `OnPlayerUpdate`, **avant** la chute du jeu : `lastFallSpeed` remise à `cap = min(1,3 × DescentSpeed ; 1,75 − g·dt)` ; le jeu y ajoute g·dt, donc reste ≤ 1,75 < 1,871 à toute cadence d'images |
-| Pilotage | touches de déplacement du jeu → vitesse horizontale visée 2,5 cases/s (0,8 droit devant sans touche), accélération 2,5 cases/s², `moveUnmodded` (les murs bloquent), regard dans le sens de la glissade |
+| Pilotage | touches de déplacement du jeu (principale et de secours) → vitesse horizontale visée 2,5 cases/s (0,8 droit devant sans touche), accélération 2,5 cases/s², regard dans le sens de la glissade. Depuis la 0.1.1, le mod déplace lui-même le personnage (`setX` / `setY`) et teste les murs à sa hauteur (`isBlockedTo`, `getWall`, et l'étage du dessous à moins de 0,3 étage) : `moveUnmodded` testait les murs de la case existante sous lui et refusait tout pas qui la changeait de plus d'un étage (murs invisibles dans le ciel, revue de la 0.1.0 § 1) |
 | Eau | à moins de 4 étages du sol, si le sol dessous est de l'eau : la voile file vers la terre la plus proche (8 cases) |
 | Toucher le sol | quand les pieds sont à moins de 1,5 × la descente de la prochaine image : posés sur le sol, vitesse 0 ; le jeu « atterrit » à vitesse nulle (`DoLand(0)`) |
 | Après | pose retirée, déplacements rendus, son, message `land` ; le serveur change la voile en « à replier » |
@@ -69,8 +69,8 @@ l'atterrissage, la voile retombe (images d'ouverture à l'envers, 0,48 s).
 
 | Sens | Commande | Contenu | Règles du serveur |
 |---|---|---|---|
-| C→S | `open` | `{q, x, y, z, v, r}` (`r` = reprise après chargement) | joueur vivant, pas en véhicule ; parachute **plié porté sur la copie du serveur** (ou voile ouverte si `r`) ; pas déjà ouverte ; 1,5 s entre deux ; position à 6 cases et 3 étages au plus de la copie du serveur. Sinon `res` (refus) |
-| C→S | `pos` | `{q, s, x, y, z, u, w, a, b, g, v}` toutes les 200 ms | voile ouverte de ce joueur, même `q`, `s` croissant, 1 message / 120 ms en moyenne (3 d'avance), saut ≤ 1,5 + 3,5 cases/s, ne remonte pas |
+| C→S | `open` | `{q, x, y, z, v, f, r}` (`f` = vitesse de chute, `r` = reprise après chargement) | joueur vivant, pas en véhicule ; parachute **plié porté sur la copie du serveur** (ou voile ouverte si `r`) ; pas déjà ouverte ; 1,5 s entre deux (multijoueur) ; position à 6 cases de la copie du serveur, pas plus de 1,5 étage au-dessus d'elle, pas plus de 3 + f × 0,6 étages en dessous (sa copie est en retard et à l'étage entier, 0.1.1). Sinon `res` (refus) : le joueur ferme sa voile une fois, plus d'ouverture automatique avant le sol |
+| C→S | `pos` | `{q, s, x, y, z, u, w, a, b, g, v}` toutes les 200 ms | voile ouverte de ce joueur, même `q`, `s` croissant, 1 message / 120 ms en moyenne (3 d'avance), saut ≤ 1,5 + 3,5 cases/s, ne remonte pas ; voile ouverte plus portée sur la copie → voile fermée ; voile cachée faute de nouvelles → reprise (0.1.1) |
 | C→S | `land` | `{q, x, y, z, r}` | voile ouverte (ou voile ouverte portée) : changée en « à replier » ; chute de la copie remise à zéro 3 s de plus (10 s si `r` = reconnexion) |
 | C→S | `abort` | `{q, why}` | mort en l'air : voile fermée, rien à changer dans l'inventaire |
 | S→C | `res` | `{c, k = false, w = clé du texte, q}` | au demandeur seulement |
@@ -113,17 +113,26 @@ coupé ; vent qui suit la voile. Voile oubliée après 3 s sans message. À la f
 | Le jeu rame | vraie durée de l'image (`getTimeDelta`) : plafond et pose au sol restent justes ; une image très longue peut faire voir un instant l'animation de chute, sans dégâts |
 | Sac à dos | même emplacement : porter le parachute retire le sac à dos (choix 0.1 : pas d'emplacement à soi) |
 | Parachute retiré en l'air | plus rien sur le dos pendant 1 s (deux contrôles) : voile fermée (`abort`), chute normale |
+| Autre parachute plié enfilé en l'air (0.1.1) | la voile ouverte n'est plus sur le dos : voile fermée chez le joueur (deux contrôles) et sur le serveur (`pos`) ; le parachute plié s'ouvre à son tour s'il reste 2 étages |
+| Refus du serveur (0.1.1) | voile fermée une fois ; plus d'ouverture automatique avant le sol ; K de nouveau après 3 s |
+| Jeu du parachutiste figé (0.1.1) | 10 s sans `pos` : voile cachée aux autres, copie du serveur protégée jusqu'à la fin de la plus longue descente (32 étages à la vitesse la plus lente, + 25 % = 160 s), voile reprise au `pos` suivant |
+| Ouverture trop basse (0.1.1) | si le jeu va poser le personnage avec une vraie chute pendant l'ouverture : pose rendue au jeu juste avant (`bLandAnimFinished` effacée), sa chute et sa mise à genoux se jouent |
+| Manette, écran partagé, chute « ragdoll » | limites connues (README) : pas de pilotage ni de touche à la manette ; seul le joueur 1 ; pas d'ouverture en ragdoll (le jeu ne fait plus sa chute) |
 
 ## 8. Tests
 
 - **Hors jeu, solo** (`tests/sim_kp.lua`) : jeu simulé dont la chute suit le code du jeu (R01 § 1) ; saut du
   toit, 7 cadences d'images (7 à 60), à-coups (images de 0,2 à 0,9 s), pilotage, mur, trop bas, touche K
   (option coupée), mort en l'air, parachute retiré en plein vol, sauvegarde en l'air, eau, toit bas, option de vitesse, dessin 2D, butin,
-  scripts et traductions ; contrôle de syntaxe Kahlua et des méthodes (Umbrella 42.22).
+  scripts et traductions ; contrôle de syntaxe Kahlua et des méthodes (Umbrella 42.22). Depuis la 0.1.1 : cases en
+  hauteur créées comme le jeu (`IsoCell.PlaceLot`), collisions du jeu sur les cases descendues, touches à l'appui et
+  au relâchement ; façade à la limite d'un morceau de carte, survol d'une maison, touches de secours, K gardée
+  enfoncée, messages, 2e parachute enfilé, chute dure pendant l'ouverture.
 - **Hors jeu, multijoueur** (`tests/sim_mp.lua`) : serveur + parachutiste A + témoin B, faux réseau de Dragon
   Bloodline ; ouverture et objet changé partout, descente vue par B (dans le monde, à la bonne hauteur, voile
   dessinée, pose), aucun dégât sur le serveur, sons une fois chacun, messages forgés, mort en l'air,
-  reconnexion en l'air ; `--selftest` : 6 versions cassées du mod, chacune attrapée.
+  reconnexion en l'air ; depuis la 0.1.1, un 3e joueur à la tour : K après une longue chute libre, refus une
+  seule fois, 2e parachute enfilé, 11 s sans `pos` ; `--selftest` : 14 versions cassées du mod, chacune attrapée.
 - **En jeu** : voir le README (« Multijoueur » et CHANGELOG).
 
 ## 9. Écarts avec les recherches
