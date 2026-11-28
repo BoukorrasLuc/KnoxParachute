@@ -136,6 +136,24 @@ SC[#SC + 1] = { "b", "atterrissage sans dégâts quelle que soit la cadence d'im
     print("   | " .. table.concat(parts, " ; "))
 end }
 
+SC[#SC + 1] = { "b2", "à-coups : une image de 0,2 à 0,9 s de temps en temps (le jeu rame), atterrissage toujours sans dégâts", function(o)
+    local parts = {}
+    for _, len in ipairs({ 200, 450, 900 }) do
+        for _, every in ipairs({ 700, 1300 }) do
+            local H, proc, lp = newSP({ root = o.root, fps = 30 })
+            proc.hitch = { every = every, len = len }
+            local ok, log, leftAt, openAt, landAt = jumpAndLand(H, proc, lp, 40)
+            H:check(leftAt and openAt and landAt, "à-coups " .. len .. " ms : pas d'ouverture ou d'atterrissage", H:context())
+            local maxImpact = 0
+            for _, l in ipairs(lp._falls) do if l.t >= openAt + 600 and l.v > maxImpact then maxImpact = l.v end end
+            H:check(maxImpact < Game.FALL and #lp._damage == 0, string.format("à-coups de %d ms : impact %.2f, dégâts %s", len, maxImpact, U.dump(lp._damage)))
+            H:check(back(lp) == nil and has(Game.invTypes(lp), USED), "à-coups : objet pas changé")
+            table.insert(parts, string.format("%d ms / %d ms : impact %.2f", len, every, maxImpact))
+        end
+    end
+    print("   | " .. table.concat(parts, " ; "))
+end }
+
 SC[#SC + 1] = { "c", "pilotage : touches de déplacement à 2,5 cases/s au plus, regard dans le sens de la glissade, glissade lente sans touche", function(o)
     local H, proc, lp = newSP(o)
     local log = record(H, proc, lp)

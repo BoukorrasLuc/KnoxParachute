@@ -292,6 +292,9 @@ function H:run(seconds)
         self.now = best.nextAt
         best:tick()
         best.nextAt = best.nextAt + best.period
+        -- à-coups (le jeu rame) : de temps en temps, une image beaucoup plus longue
+        local hc = best.hitch
+        if hc and self.now - (hc.last or 0) >= hc.every then hc.last = self.now; best.nextAt = best.nextAt + hc.len end
         self:health()
     end
 end

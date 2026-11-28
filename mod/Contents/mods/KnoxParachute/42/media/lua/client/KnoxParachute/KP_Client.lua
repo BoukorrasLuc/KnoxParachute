@@ -66,12 +66,12 @@ local function isMine(player)
 end
 
 -- Durée de l'image en cours, en secondes, telle que le jeu l'utilise pour la chute (GameTime.getTimeDelta,
--- recherche 01 § 1.1). Bornée : une image qui dure plus de 0,25 s (chargement) compte pour 0,25 s.
+-- recherche 01 § 1.1). Pas bornée : si une image dure longtemps (le jeu rame), le jeu fera tomber le
+-- personnage d'autant ; le plafond de vitesse et la pose au sol doivent le savoir.
 local function frameDt()
     local gt = getGameTime()
     local dt = gt and gt:getTimeDelta() or 0
     if dt ~= dt or dt < 0 then dt = 0 end
-    if dt > 0.25 then dt = 0.25 end
     return dt
 end
 
@@ -226,7 +226,9 @@ function Client.control(player)
     -- 2) atterrissage : les pieds à quelques centimètres du sol → posés dessus, vitesse nulle
     local h = player:getHeightAboveFloor()
     if h < Client.stats.minH then Client.stats.minH = h end
-    local step = (v + KP.G * dt) * dt * 1.5
+    -- le jeu va la faire descendre de v·dt + ½·g·dt² au plus : avec 1,5 fois plus de marge, c'est toujours
+    -- nous qui posons les pieds, jamais sa propre chute (son « atterrissage » se fait alors à vitesse nulle)
+    local step = (v * dt + 0.5 * KP.G * dt * dt) * 1.5
     if c.phase == "open" and h <= math.max(LAND_H, step) then
         local z = player:getZ() - math.max(0, h)
         player:setZ(z)
@@ -259,13 +261,14 @@ function Client.control(player)
     end
     local ax, ay = tx - c.vx, ty - c.vy
     local al = math.sqrt(ax * ax + ay * ay)
-    local maxStep = KP.STEER_ACCEL * dt
+    local sdt = math.min(dt, 0.1)                     -- (glissade : une image très longue compte pour 0,1 s)
+    local maxStep = KP.STEER_ACCEL * sdt
     if al > maxStep then ax, ay = ax / al * maxStep, ay / al * maxStep end
     c.vx, c.vy = c.vx + ax, c.vy + ay
     local sp = math.sqrt(c.vx * c.vx + c.vy * c.vy)
     if sp > KP.STEER_SPEED then c.vx, c.vy, sp = c.vx / sp * KP.STEER_SPEED, c.vy / sp * KP.STEER_SPEED, KP.STEER_SPEED end
     if sp > 0.3 then c.hx, c.hy = c.vx / sp, c.vy / sp end
-    if sp > 0.001 then player:moveUnmodded(c.vx * dt, c.vy * dt) end
+    if sp > 0.001 then player:moveUnmodded(c.vx * sdt, c.vy * sdt) end
     player:setTargetAndCurrentDirection(c.hx, c.hy)
     Client.stats.frames = Client.stats.frames + 1
 end
