@@ -26,7 +26,8 @@ local View = KP.View
 local Net = KP.Net
 
 local FORGET_MS = 3000          -- une voile sans nouvelles depuis 3 s est oubliée
-local PREDICT_S = 0.4           -- entre deux messages, la descente est prolongée 0,4 s au plus
+local PREDICT_S = 0.4           -- entre deux messages, la descente est prolongée 0,4 s au plus...
+local LEAD_S = 0.1              -- ... plus 0,1 s : le temps moyen du trajet joueur → serveur → nous
 local AHEAD_S = 0.35            -- cases créées aussi là où il sera dans 0,35 s
 local COLLAPSE_MS = 480
 
@@ -37,8 +38,9 @@ View.squaresMade = 0
 
 local function now() return getTimestampMs() end
 
--- Un état de voile reçu du serveur : { i, n, on, o (vient de s'ouvrir), l (vient d'atterrir), x, y, z,
--- u, w (vitesse), a, b (cap), g (étage du sol), v (vitesse de descente), s (numéro du message) }.
+-- Un état de voile reçu du serveur : { i, n, on, o (vient de s'ouvrir), rs (voile reprise après un
+-- chargement), l (vient d'atterrir), x, y, z, u, w (vitesse), a, b (cap), g (étage du sol), v (vitesse de
+-- descente), s (numéro du message) }.
 function View.onCanopy(args)
     local id, n = Net.num(args.i), Net.num(args.n)
     if id == nil or n == nil or id == KP.myId() then return end
@@ -55,8 +57,11 @@ function View.onCanopy(args)
         if r then View.drop(id, false) end
         r = { n = n, openAt = now(), hx = 1, hy = 0 }
         View.remote[id] = r
-        KP.log(string.format("remote canopy #%d of player #%d seen at %.1f,%.1f z=%.2f", n, id, x, y, z))
-        if args.o then KP.playAt("KP_Open", x, y, z) else r.openAt = now() - 1000 end
+        -- vient-elle de s'ouvrir ? Le message « ouverture » (o) peut arriver APRÈS les premières positions
+        -- (le réseau ne garde pas l'ordre) : les deux premières positions d'une voile neuve comptent aussi.
+        local fresh = args.o == true or (args.rs ~= true and (Net.num(args.s) or 99) <= 2)
+        KP.log(string.format("remote canopy #%d of player #%d seen at %.1f,%.1f z=%.2f%s", n, id, x, y, z, fresh and " (opening)" or ""))
+        if fresh then KP.playAt("KP_Open", x, y, z) else r.openAt = now() - 1000 end
     end
     r.x, r.y, r.z, r.s, r.t = x, y, z, Net.num(args.s) or 0, now()
     r.u, r.w = Net.num(args.u) or 0, Net.num(args.w) or 0
@@ -123,7 +128,7 @@ function View.update()
             table.insert(gone, id)
         else
             local p = KP.playerByNetId(id)
-            local age = math.min(PREDICT_S, (t - r.t) / 1000)
+            local age = math.min(PREDICT_S, (t - r.t) / 1000) + LEAD_S
             local z = r.z - (r.v or KP.VC) * age
             if r.g and z < r.g then z = r.g end
             local x, y = r.x + r.u * age, r.y + r.w * age

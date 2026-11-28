@@ -77,7 +77,7 @@ end
 -- Relaie l'état d'une voile aux joueurs proches (sauf le parachutiste, qui le connaît).
 local function relay(player, c, extra)
     local args = { i = KP.netId(player), n = c.n, on = true, x = c.x, y = c.y, z = c.z, u = c.u, w = c.w,
-                   a = c.a, b = c.b, g = c.g, v = c.v, s = c.s }
+                   a = c.a, b = c.b, g = c.g, v = c.v, s = c.s, rs = c.resume }
     for k, v in pairs(extra or {}) do args[k] = v end
     return KP.toNear("canopy", args, c.x, c.y, KP.NEAR, player)
 end
@@ -111,7 +111,7 @@ function H.open(player, args)
     Server.nextN = Server.nextN + 1
     local t = now()
     c = { n = Server.nextN, q = q, x = x, y = y, z = z, s = 0, v = Net.num(args.v) or KP.VC, u = 0, w = 0,
-          openMs = t, lastMs = t, landed = false, holdUntil = nil, tokens = POS_BURST, tokMs = t }
+          openMs = t, lastMs = t, landed = false, holdUntil = nil, tokens = POS_BURST, tokMs = t, resume = resume or nil }
     Server.canopies[id] = c
     Server.stats.open = Server.stats.open + 1
     local told = relay(player, c, { o = (not resume) or nil })

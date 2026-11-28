@@ -1,0 +1,428 @@
+-- Scénarios SOLO du banc de Knox Parachute (lancés par tests/sim_kp.lua). Chaque scénario part d'une
+-- partie neuve (carte de world.lua : parking à étages de Louisville, toit à l'étage 9).
+local U = require("util")
+local Game = require("game")
+local Harness = require("harness")
+local S = require("scripts")
+
+local floor = math.floor
+local BACK = "base:back"
+local PACKED, OPEN, USED = "KnoxParachute.Parachute", "KnoxParachute.ParachuteDeployed", "KnoxParachute.ParachuteUsed"
+local ROOF = { x = 12617.5, y = 1975.5, z = 9 }          -- sur le toit, à 2 cases du bord ouest (x = 12615)
+local EDGE = { x = 12611.5, y = 1975.5 }                  -- 3,5 cases au-delà du bord : dans le vide
+
+local function back(lp) local it = lp._worn[BACK]; return it and it._ft or nil end
+local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
+local function count(list, f) local n = 0; for _, x in ipairs(list) do if f(x) then n = n + 1 end end return n end
+local function halo(proc, text) return count(proc.halos, function(h) return h.text == text end) end
+local function sounds(proc, name) return count(proc.sounds, function(s) return s.name == name end) end
+
+local function newSP(opts, spec)
+    opts = opts or {}
+    local H = Harness.new({ modRoot = opts.root, seed = opts.seed, verbose = opts.verbose, sandbox = opts.sandbox })
+    spec = spec or { x = ROOF.x, y = ROOF.y, z = ROOF.z, worn = { [BACK] = PACKED } }
+    local proc, lp = H:startSP(spec, { fps = opts.fps or 60, opt3D = opts.opt3D })
+    return H, proc, lp
+end
+
+-- Journal de chaque image du joueur local (après le dessin).
+local function record(H, proc, lp)
+    local log = {}
+    table.insert(H.frameProbes, function(p, frame)
+        if p ~= proc then return end
+        local canopy3D = 0
+        for _, c in ipairs(frame.calls3D) do
+            if c.ft:match("^KnoxParachute%.KP_Canopy_") and math.abs(c.x - lp._x) < 1.5 and math.abs(c.y - lp._y) < 1.5
+                and math.abs(c.z - lp._z) < 0.05 then canopy3D = canopy3D + 1 end
+        end
+        table.insert(log, { t = H.now, x = lp._x, y = lp._y, z = lp._z, v = lp._lfs, bf = lp._bFalling, st = lp._state,
+                            canopy = lp._vars.KP_Canopy == true, block = lp._block, d3 = canopy3D, d2 = #frame.draws2D,
+                            back = back(lp), dx = lp._dx, dy = lp._dy })
+    end)
+    return log
+end
+
+-- Saute du toit (marche dans le vide) et attend l'atterrissage. Renvoie le journal et les heures utiles.
+local function jumpAndLand(H, proc, lp, maxSec)
+    local log = record(H, proc, lp)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    local leftAt, openAt, landAt
+    local ok = H:runUntil(function()
+        if not leftAt and lp._z < ROOF.z - 0.01 then leftAt = H.now end
+        if not openAt and lp._vars.KP_Canopy == true then openAt = H.now end
+        if openAt and not landAt and lp._vars.KP_Canopy == false then landAt = H.now end
+        return landAt ~= nil
+    end, maxSec or 25)
+    H:run(0.6)
+    return ok, log, leftAt, openAt, landAt
+end
+
+-- Vérifications communes d'une descente réussie.
+local function checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, label)
+    H:check(leftAt, label .. " : le joueur n'a jamais quitté le toit", H:context())
+    H:check(openAt, label .. " : la voile ne s'est pas ouverte", H:context())
+    H:check(landAt, label .. " : pas d'atterrissage en 25 s", H:context())
+    -- après l'ouverture complète (0,6 s), ni chute du jeu ni vitesse au-dessus de 1,75
+    local maxV, falling = 0, 0
+    for _, f in ipairs(log) do
+        if f.t > openAt + 600 and f.t < landAt then
+            if f.v > maxV then maxV = f.v end
+            if f.bf then falling = falling + 1 end
+        end
+    end
+    H:check(maxV <= 1.75 + 1e-9, string.format("%s : vitesse de chute %.3f sous la voile (doit rester ≤ 1,75, sous le seuil 1,871)", label, maxV))
+    H:check(falling == 0, string.format("%s : le jeu a vu une « chute » sous la voile (%d images)", label, falling))
+    -- atterrissage du jeu sans « chute » (impact < 1,871) et sans dégâts
+    local maxImpact = 0
+    for _, l in ipairs(lp._falls) do if l.t >= openAt + 600 and l.v > maxImpact then maxImpact = l.v end end
+    H:check(maxImpact < Game.FALL, string.format("%s : impact %.3f à l'atterrissage (seuil du jeu 1,871)", label, maxImpact))
+    H:check(#lp._damage == 0, string.format("%s : dégâts de chute (%s)", label, U.dump(lp._damage)))
+    H:check(#H.fallDamage == 0, label .. " : dégâts de chute enregistrés")
+    -- objets
+    H:check(back(lp) == nil, label .. " : il porte encore " .. tostring(back(lp)) .. " sur le dos après l'atterrissage")
+    H:check(has(Game.invTypes(lp), USED), label .. " : pas de parachute à replier dans l'inventaire : " .. U.dump(Game.invTypes(lp)))
+    H:check(lp._vars.KP_Canopy == false and not lp._block, label .. " : pose ou blocage pas retirés")
+    H:check(Game.loopsPlaying(proc, "KP_Wind") == 0, label .. " : le vent joue encore après l'atterrissage")
+    return maxV, maxImpact
+end
+
+local SC = {}
+
+SC[#SC + 1] = { "a", "saut du toit du parking (z = 9) à 60 images/s : ouverture automatique, descente, atterrissage en douceur", function(o)
+    local H, proc, lp = newSP(o)
+    local ok, log, leftAt, openAt, landAt = jumpAndLand(H, proc, lp)
+    local maxV, maxImpact = checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, "60 i/s")
+    H:check(openAt - leftAt < 700, string.format("ouverture %d ms après le départ du toit (attendu < 700)", openAt - leftAt))
+    H:check(halo(proc, "IGUI_KP_Opened") == 1 and halo(proc, "IGUI_KP_Landed") == 1, "textes « voile ouverte » / « atterrissage » : " .. U.dump(proc.halos))
+    -- objet changé pendant la descente
+    local sawOpen = count(log, function(f) return f.back == OPEN end)
+    H:check(sawOpen > 100, "la voile ouverte n'a jamais été portée pendant la descente")
+    -- vitesse de descente mesurée (entre z = 7 et z = 2)
+    local t7, t2
+    for _, f in ipairs(log) do
+        if not t7 and f.z <= 7 then t7 = f.t end
+        if not t2 and f.z <= 2 then t2 = f.t end
+    end
+    local vz = 5 / ((t2 - t7) / 1000)
+    H:check(math.abs(vz - 1.3) < 0.08, string.format("vitesse de descente %.3f étage/s (attendu 1,3)", vz))
+    local dur = (landAt - leftAt) / 1000
+    H:check(dur > 6 and dur < 9, string.format("descente de %.1f s depuis le toit (attendu 6 à 9 s)", dur))
+    H:check(floor(lp._z + 0.001) == 0 and lp._z < 0.001, string.format("posé à z = %.3f (sol attendu)", lp._z))
+    -- dessin : la voile en 3D à la position du joueur, presque à chaque image sous la voile
+    local under, drawn = 0, 0
+    for _, f in ipairs(log) do
+        if f.t > openAt + 3200 and f.t < landAt then
+            under = under + 1
+            if f.d3 > 0 then drawn = drawn + 1 end
+        end
+    end
+    H:check(under > 0 and drawn / under > 0.98, string.format("voile dessinée en 3D sur %d images / %d", drawn, under))
+    H:check(sounds(proc, "KP_Open") == 1 and sounds(proc, "KP_Land") == 1 and sounds(proc, "KP_Wind") >= 1,
+        "sons : " .. U.dump(proc.sounds, 2, 20))
+    H:check(lp._voice == nil, "le cri de chute du jeu (DeathFall) n'a pas été coupé")
+    H:check(#H.violations == 0, "appels interdits : " .. U.dump(H.violations))
+    print(string.format("   | ouverte %d ms après le départ, descente %.1f s à %.3f étage/s, vitesse max %.3f, impact max %.3f",
+        openAt - leftAt, dur, vz, maxV, maxImpact))
+end }
+
+SC[#SC + 1] = { "b", "atterrissage sans dégâts quelle que soit la cadence d'images (10 à 60 images/s, et 7)", function(o)
+    local parts = {}
+    for _, fps in ipairs({ 7, 10, 15, 20, 30, 45, 60 }) do
+        local H, proc, lp = newSP({ root = o.root, fps = fps })
+        local ok, log, leftAt, openAt, landAt = jumpAndLand(H, proc, lp, 40)
+        local maxV, maxImpact = checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, fps .. " i/s")
+        table.insert(parts, string.format("%d i/s : %.1f s, v max %.2f, impact %.2f", fps, (landAt - leftAt) / 1000, maxV, maxImpact))
+    end
+    print("   | " .. table.concat(parts, " ; "))
+end }
+
+SC[#SC + 1] = { "c", "pilotage : touches de déplacement à 2,5 cases/s au plus, regard dans le sens de la glissade, glissade lente sans touche", function(o)
+    local H, proc, lp = newSP(o)
+    local log = record(H, proc, lp)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 5), "pas d'ouverture")
+    H:run(0.8)
+    -- sans touche : glissade droit devant à environ 0,8 case/s
+    local x0, y0 = lp._x, lp._y
+    H:run(1.5)
+    local glide = U.dist2(x0, y0, lp._x, lp._y) / 1.5
+    H:check(glide > 0.5 and glide < 0.9, string.format("glissade sans touche : %.2f case/s (attendu ≈ 0,8)", glide))
+    -- touche « droite » (D) : vers la droite de l'écran = nord-est du monde (x+, y-)
+    H:hold(proc, Game.KEYMAP.Right, true)
+    local t0 = H.now
+    x0, y0 = lp._x, lp._y
+    H:run(3)
+    H:hold(proc, Game.KEYMAP.Right, false)
+    local dx, dy = lp._x - x0, lp._y - y0
+    local along = (dx - dy) / math.sqrt(2)
+    H:check(along > 4.5, string.format("avancé de %.2f cases vers la droite de l'écran en 3 s (attendu > 4,5)", along))
+    local maxSp = 0
+    for _, s in ipairs(lp._speedLog) do if s.t > t0 and s.v > maxSp then maxSp = s.v end end
+    H:check(maxSp <= 2.5 + 1e-6, string.format("vitesse horizontale %.3f case/s (2,5 au plus)", maxSp))
+    H:check((lp._dx - lp._dy) / math.sqrt(2) > 0.95, string.format("regard %.2f,%.2f : pas dans le sens de la glissade", lp._dx, lp._dy))
+    H:check(proc.stats.moveUnmodded > 100, "déplacement sans moveUnmodded (les murs ne compteraient pas)")
+    print(string.format("   | glissade %.2f case/s ; 3 s à droite : %.2f cases, vitesse max %.2f", glide, along, maxSp))
+end }
+
+SC[#SC + 1] = { "d", "mur : glisser vers la façade du parking ne la traverse pas", function(o)
+    local H, proc, lp = newSP(o)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 5), "pas d'ouverture")
+    -- droite + arrière = est (x+) : vers la façade ouest du parking, fermée par des murs aux étages 0 à 8
+    H:hold(proc, Game.KEYMAP.Right, true)
+    H:hold(proc, Game.KEYMAP.Backward, true)
+    local maxX = 0
+    H:runUntil(function()
+        if lp._x > maxX then maxX = lp._x end
+        return lp._vars.KP_Canopy == false
+    end, 20)
+    H:check(maxX < 12615, string.format("x max %.2f : le parachutiste est entré dans le parking (façade à x = 12615)", maxX))
+    H:check(proc.stats.collisions > 10, "aucune collision avec la façade")
+    H:check(#lp._damage == 0, "dégâts de chute")
+    print(string.format("   | x max %.2f (façade à 12615), %d collisions", maxX, proc.stats.collisions))
+end }
+
+SC[#SC + 1] = { "e", "trop bas : saut d'un abri d'un étage, pas d'ouverture (ni seule ni à la touche), chute normale du jeu", function(o)
+    local H, proc, lp = newSP(o, { x = 12641.5, y = 2002.5, z = 1, worn = { [BACK] = PACKED } })
+    lp._walk = { x = 12637.5, y = 2002.5, speed = 3 }
+    local pressed = false
+    H:runUntil(function()
+        if not pressed and lp._z < 0.8 then H:press(proc, 37); pressed = true end     -- touche K en pleine chute
+        return pressed and lp._z <= 0.001
+    end, 5)
+    H:run(0.5)
+    H:check(pressed, "le joueur n'est pas tombé")
+    H:check(lp._vars.KP_Canopy ~= true and back(lp) == PACKED, "la voile s'est ouverte à moins de 1,5 étage")
+    H:check(halo(proc, "IGUI_KP_TooLow") == 1, "pas de message « trop bas » à la touche : " .. U.dump(proc.halos))
+    local impact = 0
+    for _, l in ipairs(lp._falls) do if l.v > impact then impact = l.v end end
+    print(string.format("   | chute normale d'un étage, impact %.2f (le jeu applique ses dégâts habituels)", impact))
+end }
+
+SC[#SC + 1] = { "f", "ouverture à la touche K (option « ouverture automatique » décochée)", function(o)
+    local H, proc, lp = newSP({ root = o.root, sandbox = { KnoxParachute = { AutoOpen = false, DescentSpeed = 1.0, LootMultiplier = 1.0 } } })
+    local log = record(H, proc, lp)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    local leftAt, openAt, landAt, pressed
+    H:runUntil(function()
+        if not leftAt and lp._z < ROOF.z - 0.01 then leftAt = H.now end
+        if leftAt and not pressed and H.now - leftAt > 650 then H:press(proc, 37); pressed = true end
+        if not openAt and lp._vars.KP_Canopy == true then openAt = H.now end
+        if openAt and lp._vars.KP_Canopy == false then landAt = H.now end
+        return landAt ~= nil
+    end, 25)
+    H:run(0.6)
+    H:check(pressed and openAt, "la touche n'a pas ouvert la voile", H:context())
+    local freeFall = count(log, function(f) return f.t < openAt and f.st == "falling" end)
+    H:check(freeFall > 5, "pas de chute libre avant l'ouverture (option ignorée ?)")
+    checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, "touche")
+    print(string.format("   | ouverte à la touche après %d ms de chute libre", openAt - leftAt))
+end }
+
+SC[#SC + 1] = { "g", "mort en l'air : la voile se ferme sans erreur", function(o)
+    local H, proc, lp = newSP(o)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 6 end, 10), "pas d'ouverture")
+    lp._dead = true
+    proc:fire("OnPlayerDeath", lp)
+    H:run(2)
+    H:check(lp._vars.KP_Canopy == false, "pose sous la voile pas retirée")
+    H:check(Game.loopsPlaying(proc, "KP_Wind") == 0, "le vent joue encore")
+    H:check(#proc.frame.calls3D == 0, "la voile est encore dessinée après la mort")
+end }
+
+SC[#SC + 1] = { "h", "sauvegarde et rechargement en l'air : la voile se rouvre, atterrissage en douceur", function(o)
+    local H, proc, lp = newSP(o)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 5 end, 10), "pas d'ouverture")
+    -- « sauvegarde » : le jeu garde position, objets portés, ModData ; PAS la vitesse de chute (IsoPlayer.save)
+    local spec = { x = lp._x, y = lp._y, z = lp._z, worn = { [BACK] = back(lp) }, md = U.deepcopy(lp._md) }
+    H:check(spec.worn[BACK] == OPEN, "voile ouverte pas portée au moment de la sauvegarde")
+    local H2, proc2, lp2 = newSP(o, spec)
+    local log = record(H2, proc2, lp2)
+    local landAt
+    H2:runUntil(function() if lp2._vars.KP_Canopy == false then landAt = H2.now end return landAt ~= nil end, 20)
+    H2:check(landAt, "pas d'atterrissage après le rechargement", H2:context())
+    local falling = count(log, function(f) return f.bf end)
+    H2:check(falling == 0, "chute libre après le rechargement (" .. falling .. " images)")
+    H2:check(#lp2._damage == 0, "dégâts de chute après le rechargement")
+    H2:check(back(lp2) == nil and has(Game.invTypes(lp2), USED), "objet pas changé après l'atterrissage")
+    print(string.format("   | rechargé à z = %.2f, posé %.1f s plus tard", spec.z, landAt / 1000))
+end }
+
+SC[#SC + 1] = { "i", "eau : près du sol au-dessus d'un étang, la voile file vers la terre", function(o)
+    local H, proc, lp = newSP(o, { x = 12703.5, y = 1975.5, z = 3.5, worn = { [BACK] = OPEN } })
+    H:runUntil(function() return lp._vars.KP_Canopy == false end, 15)
+    H:check(lp._vars.KP_Canopy == false, "pas d'atterrissage", H:context())
+    H:check(not H.world:isWater(floor(lp._x), floor(lp._y)), string.format("posé dans l'eau en %.1f,%.1f", lp._x, lp._y))
+    H:check(#lp._damage == 0, "dégâts")
+    print(string.format("   | posé sur la rive en %.1f,%.1f", lp._x, lp._y))
+end }
+
+SC[#SC + 1] = { "j", "toit : atterrissage en douceur sur le toit plat d'une maison (étage 2)", function(o)
+    local H, proc, lp = newSP(o, { x = 12664.5, y = 1994.5, z = 4.2, worn = { [BACK] = OPEN } })
+    H:runUntil(function() return lp._vars.KP_Canopy == false end, 15)
+    H:check(math.abs(lp._z - 2) < 0.001, string.format("posé à z = %.3f (toit à 2)", lp._z))
+    H:check(#lp._damage == 0, "dégâts")
+end }
+
+SC[#SC + 1] = { "k", "option « vitesse de descente » : 0,5 et 1,25, toujours sans dégâts", function(o)
+    local parts = {}
+    for _, k in ipairs({ 0.5, 1.25 }) do
+        local H, proc, lp = newSP({ root = o.root, sandbox = { KnoxParachute = { AutoOpen = true, DescentSpeed = k, LootMultiplier = 1 } } })
+        local ok, log, leftAt, openAt, landAt = jumpAndLand(H, proc, lp, 40)
+        local maxV, maxImpact = checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, "DescentSpeed " .. k)
+        table.insert(parts, string.format("×%.2f : %.1f s, v max %.2f", k, (landAt - leftAt) / 1000, maxV))
+    end
+    print("   | " .. table.concat(parts, " ; "))
+end }
+
+SC[#SC + 1] = { "l", "sans l'option 3D du jeu : la voile est dessinée en 2D", function(o)
+    local H, proc, lp = newSP({ root = o.root, opt3D = false })
+    local log = record(H, proc, lp)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 7 end, 10), "pas d'ouverture")
+    local last = log[#log]
+    H:check(last.d3 == 0 and last.d2 >= 1, "pas d'image 2D de la voile : " .. U.dump(last))
+    H:check(#proc.missingTextures == 0, "images 2D introuvables : " .. U.dump(proc.missingTextures))
+end }
+
+SC[#SC + 1] = { "m", "butin : listes de l'armée et option « multiplicateur de butin »", function(o)
+    local function weights(proc)
+        local out = {}
+        for name, l in pairs(proc.lootLists) do
+            for i = 1, #l.items - 1, 2 do if l.items[i] == PACKED then out[name] = l.items[i + 1] end end
+        end
+        return out
+    end
+    local H, proc = newSP(o)
+    local w = weights(proc)
+    H:check(w.ArmySurplusBackpacks == 1 and w.ArmyStorageOutfit == 1 and w.LockerArmyBedroom == 0.3 and w.ArmyBunkerStorage == 2,
+        "poids du butin : " .. U.dump(w))
+    local H2, proc2 = newSP({ root = o.root, sandbox = { KnoxParachute = { LootMultiplier = 0 } } })
+    local w2 = weights(proc2)
+    H2:check(next(w2) == nil, "multiplicateur 0 : le parachute reste dans le butin " .. U.dump(w2))
+    local H3, proc3 = newSP({ root = o.root, sandbox = { KnoxParachute = { LootMultiplier = 2 } } })
+    local w3 = weights(proc3)
+    H3:check(w3.ArmyBunkerStorage == 4, "multiplicateur 2 : " .. U.dump(w3))
+end }
+
+SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voile 3D, traductions, options, animations", function(o)
+    local media = o.root:gsub("/lua$", "")
+    local parsed = S.loadModScripts(media)
+    local errs = {}
+    local items, models, recipes, soundsDef = {}, {}, {}, {}
+    for _, f in ipairs(parsed) do
+        for _, e in ipairs(f.errors) do table.insert(errs, f.path:match("[^/]+$") .. " : " .. e) end
+        for _, b in ipairs(f.blocks) do
+            if b.kind == "item" then items[f.module .. "." .. b.name] = b
+            elseif b.kind == "model" then models[f.module .. "." .. b.name] = b
+            elseif b.kind == "craftRecipe" then recipes[b.name] = b
+            elseif b.kind == "sound" then soundsDef[b.name] = b end
+        end
+    end
+    local function need(cond, msg) if not cond then table.insert(errs, msg) end end
+    need(items[PACKED] and items[OPEN] and items[USED], "les trois objets du parachute")
+    need(items[PACKED] and items[PACKED].keys.BodyLocation == "base:back" and items[PACKED].keys.ItemType == "base:clothing", "Parachute : vêtement porté au dos")
+    need(items[USED] and items[USED].keys.ItemType == "base:normal" and not items[USED].keys.BodyLocation, "ParachuteUsed : objet normal, pas porté")
+    -- recettes
+    local sew, repack = recipes.KP_SewParachute, recipes.KP_RepackParachute
+    need(sew and repack, "les deux recettes")
+    local gameItems = S.gameItems()
+    local function inputsOf(r)
+        for _, s in ipairs(r.sub) do if s.kind == "inputs" then return s.lines end end
+        return {}
+    end
+    local function outputsOf(r)
+        for _, s in ipairs(r.sub) do if s.kind == "outputs" then return s.lines end end
+        return {}
+    end
+    for name, r in pairs(recipes) do
+        for _, line in ipairs(inputsOf(r)) do
+            need(line:match("^item %d+ ") and line:match(",$"), name .. " : entrée mal écrite : " .. line)
+            local list = line:match("%[(.-)%]")
+            if list and not line:match("tags%[") then
+                for raw in list:gmatch("[^;]+") do
+                    local id = raw:gsub("^%d+:", "")
+                    if id:match("^KnoxParachute%.") then need(items[id], name .. " : objet inconnu " .. id)
+                    elseif gameItems then need(gameItems[id], name .. " : objet du jeu inconnu " .. id) end
+                end
+            end
+        end
+        for _, line in ipairs(outputsOf(r)) do
+            local id = line:match("^item %d+ ([%w_%.]+),$")
+            need(id and items[id], name .. " : sortie inconnue " .. tostring(line))
+        end
+    end
+    need(sew and sew.keys.SkillRequired == "Tailoring:4" and sew.keys.Tags == "AnySurfaceCraft" and sew.keys.time == "600", "couture : Couture 4, sur une surface, 60 s")
+    local backpacks = 0
+    for _, line in ipairs(sew and inputsOf(sew) or {}) do
+        if line:match("Bag_") then
+            for _ in line:gmatch("Base%.Bag_[%w_]+") do backpacks = backpacks + 1 end
+            need(line:match("flags%[IsEmpty;IsNotWorn%]"), "sac : flags[IsEmpty;IsNotWorn]")
+        end
+    end
+    need(backpacks == 15, "15 sacs à dos acceptés (trouvé " .. backpacks .. ")")
+    need(repack and repack.keys.SkillRequired == "Tailoring:2", "repliage : Couture 2")
+    need(repack and #inputsOf(repack) == 1 and inputsOf(repack)[1]:match("ParachuteUsed"), "repliage : seulement la voile en vrac (aucun matériau)")
+    -- voile 3D : un modèle et un objet caché par image, fichiers présents
+    local env = { KnoxParachute = nil }
+    local chunk = loadfile(o.root .. "/shared/KnoxParachute/KP_CanopyData.lua", "t", env)
+    chunk()
+    local D = env.KnoxParachute.CANOPY
+    for _, list in ipairs({ D.open, D.breathe }) do
+        for _, n in ipairs(list) do
+            need(models["KnoxParachute." .. n] and items["KnoxParachute." .. n], "voile : modèle et objet " .. n)
+            need(U.exists(media .. "/models_X/KnoxParachute/" .. n .. ".glb"), "fichier " .. n .. ".glb")
+            for _, d in ipairs(D.dirs) do
+                need(U.exists(media .. "/textures/KnoxParachute/KP_Canopy2D_" .. n:sub(11) .. "_" .. d .. ".png"), "image 2D " .. n .. " " .. d)
+            end
+        end
+    end
+    need(U.exists(media .. "/textures/KnoxParachute/KP_Canopy.png"), "texture de la voile")
+    for _, it in pairs(items) do
+        local icon = it.keys.Icon
+        if icon then need(U.exists(media .. "/textures/Item_" .. icon .. ".png"), "icône Item_" .. icon .. ".png") end
+    end
+    -- sons
+    for _, n in ipairs({ "KP_Open", "KP_Wind", "KP_Land" }) do
+        need(soundsDef[n], "son " .. n)
+        need(U.exists(media .. "/sound/" .. n .. ".wav"), "fichier " .. n .. ".wav")
+    end
+    need(soundsDef.KP_Wind and soundsDef.KP_Wind.keys.loop == "true", "KP_Wind en boucle")
+    -- traductions FR et EN
+    for _, lang in ipairs({ "FR", "EN" }) do
+        local T = {}
+        for _, f in ipairs({ "ItemName", "Tooltip", "Recipes", "Sandbox", "UI", "IG_UI" }) do
+            local path = o.root .. "/shared/Translate/" .. lang .. "/" .. f .. ".json"
+            if U.exists(path) then for k, v in pairs(S.readJsonStrings(path)) do T[k] = v end else table.insert(errs, lang .. " : " .. f .. ".json manque") end
+        end
+        for _, id in ipairs({ PACKED, OPEN, USED }) do need(T[id], lang .. " : nom de " .. id) end
+        for name in pairs(recipes) do need(T[name], lang .. " : nom de la recette " .. name) end
+        for _, it in pairs(items) do if it.keys.Tooltip then need(T[it.keys.Tooltip], lang .. " : " .. it.keys.Tooltip) end end
+        local so = U.readFile(media .. "/sandbox-options.txt")
+        for tr in so:gmatch("translation%s*=%s*([%w_]+)") do
+            need(T["Sandbox_" .. tr] and T["Sandbox_" .. tr .. "_tooltip"], lang .. " : option " .. tr)
+        end
+        need(T.Sandbox_KnoxParachute, lang .. " : page des options")
+        for _, k in ipairs({ "UI_KP_ModOptions", "UI_KP_KeyOpen", "IGUI_KP_Opened", "IGUI_KP_TooLow", "IGUI_KP_Landed",
+                             "IGUI_KP_NotFalling", "IGUI_KP_NoParachute", "IGUI_KP_Refused", "IGUI_KP_PutDown" }) do
+            need(T[k], lang .. " : " .. k)
+        end
+    end
+    -- nœuds d'animation
+    for _, f in ipairs({ "idle/KP_Canopy.xml", "movement/KP_CanopyMove.xml", "falling/KP_CanopyFall.xml" }) do
+        local path = media .. "/AnimSets/player/" .. f
+        if U.exists(path) then
+            local x = U.readFile(path)
+            need(x:match("<m_Name>KP_Canopy</m_Name>") and x:match("<m_AnimName>Bob_EmoteSurrender</m_AnimName>")
+                and x:match("<m_ConditionPriority>10</m_ConditionPriority>"), f .. " : condition KP_Canopy, priorité 10, Bob_EmoteSurrender")
+        else table.insert(errs, f .. " manque") end
+    end
+    if S.gameFile("media/anims_X/Bob/Bob_EmoteSurrender.x") == false and gameItems then table.insert(errs, "Bob_EmoteSurrender absente du jeu") end
+    if #errs > 0 then error("scripts : " .. table.concat(errs, " | "), 0) end
+    print(string.format("   | %d objets, %d recettes (%d sacs acceptés), %d sons, %d modèles de voile%s", (function() local n = 0; for _ in pairs(items) do n = n + 1 end return n end)(),
+        2, backpacks, 3, #D.open + #D.breathe, gameItems and " ; objets du jeu vérifiés dans ses scripts 42.22" or " (jeu absent : objets Base. non vérifiés)"))
+end }
+
+return SC
