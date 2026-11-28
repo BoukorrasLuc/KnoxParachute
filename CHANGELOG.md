@@ -40,8 +40,8 @@ Plan : [docs/plan.md](docs/plan.md) ; recherches : [docs/recherche/](docs/recher
   1,25), dessin 2D, butin, scripts et traductions ; syntaxe Kahlua et 59 méthodes vérifiées dans Umbrella 42.22.
 - ✅ `lua tests/sim_mp.lua mod/Contents/mods/KnoxParachute/42/media/lua` : serveur + parachutiste + témoin ;
   objet changé partout, témoin qui voit le parachutiste en l'air à 100 % des images (écart de hauteur
-  médian 0,03 étage), aucun dégât sur le serveur (chute de sa copie ≤ 0,16 étage/s), sons une fois chacun,
-  messages forgés ignorés, mort et reconnexion en l'air ; graines 1 à 9, latence 0 à 300 ms + 300 ms.
+  médian 0,03 étage), aucun dégât sur le serveur (vitesse de chute de sa copie ≤ 0,08 étage/s), sons une fois chacun,
+  messages forgés ignorés, mort et reconnexion en l'air ; graines 1 à 11, latence 0 à 300 ms + 300 ms.
 - ✅ `lua tests/sim_mp.lua … --selftest` : 6 versions cassées du mod, toutes attrapées.
 
 **Tests en jeu** (à faire)
