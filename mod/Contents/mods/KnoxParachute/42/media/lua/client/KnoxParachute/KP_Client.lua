@@ -360,6 +360,17 @@ local function onTick()
         end
         if now() >= c.checkAt then
             c.checkAt = now() + CHECK_MS
+            -- le parachute retiré du dos en l'air (l'inventaire reste utilisable) : plus de voile, on tombe.
+            -- (Plié ou ouvert : en multijoueur, l'échange plié → ouvert arrive du serveur un peu après.)
+            if KP.backType(player) == nil then
+                c.missing = (c.missing or 0) + 1
+                if c.missing >= 2 then
+                    Client.abort(player, "parachute taken off in the air", true)
+                    return
+                end
+            else
+                c.missing = 0
+            end
             lockPose(player, true)              -- le jeu peut les remettre à zéro (changement d'état)
             KP.logEvery("descent", 1000, string.format("under canopy: z=%.2f, %.2f above floor, fall speed %.2f, glide %.2f tiles/s, phase %s",
                 z, player:getHeightAboveFloor(), player:getLastFallSpeed(), math.sqrt(c.vx * c.vx + c.vy * c.vy), c.phase))

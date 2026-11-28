@@ -1,6 +1,374 @@
 # Knox Parachute — mod Project Zomboid (Build 42)
 
-Un parachute à fabriquer avec un sac à dos et des objets du jeu : on saute du toit d'un immeuble (jusqu'à
-10 étages) et on se pose au sol sans se blesser. Solo et multijoueur.
+<img src="docs/images/affiche.png" width="320" alt="Knox Parachute : un parachutiste sous sa voile, à côté d'un parking à étages">
 
-État : en préparation (version 0.0.1, rien de jouable pour l'instant). Plan et recherches dans `docs/`.
+Un parachute à porter sur le dos : tu sautes du toit d'un immeuble, la voile s'ouvre, tu te diriges avec
+les touches de déplacement et tu te poses au sol sans une égratignure. On le trouve (rarement) dans le
+matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu.
+
+Version **0.1.0** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; **pas encore testé en jeu**) ·
+solo et multijoueur (serveur dédié et « Héberger » ; multijoueur pas encore testé en jeu).
+Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
+L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
+
+## Aperçu
+
+| | Objet | Ce que c'est |
+|---|---|---|
+| <img src="docs/images/icone_parachute.png" width="64" alt="Icône du parachute plié"> | **Parachute** (`KnoxParachute.Parachute`) | plié, il se porte au dos (à la place d'un sac à dos) ; c'est lui qu'on trouve ou qu'on coud |
+| <img src="docs/images/icone_parachutedeployed.png" width="64" alt="Icône de la voile ouverte"> | **Parachute (voile ouverte)** (`KnoxParachute.ParachuteDeployed`) | porté pendant la descente, voile ouverte au-dessus de la tête |
+| <img src="docs/images/icone_parachuteused.png" width="64" alt="Icône du parachute à replier"> | **Parachute à replier** (`KnoxParachute.ParachuteUsed`) | après l'atterrissage : la voile en vrac, à replier avant de resauter |
+
+<img src="docs/images/rendu_voile.png" width="360" alt="La voile en 3D, vue de trois quarts, avec un personnage suspendu">
+
+*La voile telle que le jeu la dessine en 3D : 5 cases de large, 16 fuseaux vert olive et kaki, coutures et
+bande de renfort, 16 suspentes jusqu'aux épaules (le personnage gris n'est là que pour l'échelle : en jeu,
+c'est ton personnage, bras levés).*
+
+<details><summary>Plus d'images</summary>
+
+<img src="docs/images/voile_anim.png" width="300" alt="Animation : la voile respire et se balance doucement">
+
+*La « respiration » de la voile (6 images de 0,42 s en boucle) ; à l'ouverture, 3 images la montrent se
+gonfler.*
+</details>
+
+## Installer
+
+1. Copier le dossier `mod/` du dépôt dans `~/Zomboid/Workshop/KnoxParachute` (ou un lien symbolique, voir
+   [Pour développer](#pour-développer)). Pas encore sur le Workshop.
+2. Menu principal > Mods : cocher **Knox Parachute**. Pour une partie existante : Charger > choisir la partie >
+   « Choisir les mods ».
+3. Dépendances : aucune. Ordre de chargement : aucun.
+
+## Où le trouver
+
+Le plus simple est de le **coudre** (ci-dessous). On peut aussi le trouver, rarement, dans le matériel de
+l'armée.
+
+### Sur la carte
+
+<img src="docs/images/ou_trouver.png" width="640" alt="Carte du comté : surplus de l'armée, prêteurs sur gages, dépôts et tentes de l'armée, vieux bunker">
+
+*Exemples de lieux (6 au plus par type de pièce), dessinés avec `pz_map.py` à partir des fichiers de carte du jeu.*
+
+| Où chercher | Villes (nombre de pièces) | Chance par meuble |
+|---|---|---|
+| Surplus de l'armée (« armysurplus »), étagères | Louisville, Muldraugh, Irvington, et hors des villes (9 pièces) | ≈ 0,3 % par étagère |
+| Prêteurs sur gages (« pawnshop »), comptoir et étagères | Louisville, Rosewood, Brandenburg, Muldraugh (13 pièces) | ≈ 0,1 à 0,5 % par meuble |
+| Bureau d'un prêteur sur gages (« pawnshopoffice »), casier | Louisville (1 pièce) | ≈ 1,2 % par casier |
+| Dépôts de l'armée (« armystorage »), étagères et caisses | surtout près du camp militaire de Knox (Knox Boundary Camp), au nord-ouest de Valley Station (19 pièces) | ≈ 0,6 à 0,8 % par meuble |
+| Tentes de l'armée (« armytent »), casiers | près de Valley Station, Brandenburg, Ekron, Echo Creek (40 pièces) | ≈ 0,7 % par casier |
+| Vieux bunker de l'armée (« oldarmy »), sous March Ridge | March Ridge (1 bâtiment, au sous-sol) | ≈ 1,3 % par meuble |
+
+La chance vient de `loot_chance.py` (préréglage Apocalypse ; le parachute est rangé par le jeu dans la
+catégorie « vêtements », réglage de rareté 0,6) : chaque objet d'une liste de butin est tiré à part, quatre
+fois par meuble. L'option de partie **Multiplicateur de butin du parachute** multiplie ces chances (0 = jamais).
+Listes du jeu utilisées : `ArmySurplusBackpacks`, `ArmyStorageOutfit`, `LockerArmyBedroom`, `ArmyBunkerStorage`
+(toutes tirées par des pièces de la carte, vérifié avec `pz_where.py`).
+
+### Le fabriquer
+
+| Recette | Compétence | Outils (gardés) | Ingrédients (où les trouver) |
+|---|---|---|---|
+| **Coudre un parachute** (`KP_SewParachute`), 60 s, sur une table ou un plan de travail | Couture 4 | une aiguille ; des ciseaux ou un couteau tranchant (ils s'usent un peu) | **un sac à dos vide, pas porté** : sac d'école (5 modèles), sac de randonnée (2), grand sac de randonnée (2), sac de survie, sac ALICE (3), sac à dos en cuir ou en bâche ; **4 draps** (chambres, salles de bain, placards, salons : partout) ; **4 cordes** — corde ou corde de draps (granges, stations-service, magasins de bricolage ; la corde de draps se fabrique avec des draps) ; **10 utilisations de fil** (une bobine en a 20 : merceries, ateliers de cuir, chambres) ; **2 utilisations de ruban adhésif** (un rouleau en a 4 : remises, garages, entrepôts) |
+| **Replier le parachute** (`KP_RepackParachute`), 30 s, partout | Couture 2 | — | le **parachute à replier** (ou une voile ouverte que tu ne portes pas, par exemple ramassée sur un corps). Aucun matériau perdu |
+
+Les deux recettes sont connues d'office (pas de livre à lire). La Couture monte en déchirant des vêtements,
+en cousant des pièces sur les vêtements troués, etc.
+
+## Dans le jeu
+
+1. **Porter le parachute** : clic droit sur le parachute > Porter. Il prend la place du sac à dos (même
+   emplacement « dos » : le sac à dos passe dans l'inventaire ou au sol). Porté, il pèse 1,8 (6 × 0,3).
+2. **Monter haut** : au moins 3 étages pour que l'ouverture automatique ait le temps de freiner (elle
+   attend 2 étages de vide sous les pieds). Le meilleur endroit de la carte :
+   **le parking à étages de Louisville**, William St / N 1st St, toit à l'**étage 9** (x 12615 à 12651,
+   y 1966 à 1986). Entrer au rez-de-chaussée, prendre l'**escalier dans le coin nord-est** (vers x 12648,
+   y 1968 à 1970) et monter les 9 volées jusqu'au toit.
+
+   <img src="docs/images/ou_sauter.png" width="480" alt="Plan : le parking à étages de Louisville, sur William St, à l'est de N 1st St">
+
+   | # | Lieu | Ville | Rue | x, y, étage | Carte en ligne |
+   |---|---|---|---|---|---|
+   | 1 | Parking à étages (toit) | Louisville | William St | 12633, 1976, 9 | [carte ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=12633:1976:Parking%20%C3%A0%20%C3%A9tages%20%28toit%20z%3D9%29&v=12633,1976,1000) |
+
+   Sur la carte du jeu (touche M), active « Noms de rues » et cherche William St. En mode debug ou pour un
+   admin : `/teleportto 12633,1976,9`.
+3. **Sauter** : le bord du toit a une rambarde. Approche-toi et **maintiens la touche Interagir (E) au
+   moins une demi-seconde** : le personnage enjambe la rambarde et tombe (geste du jeu ; ⏳ à confirmer
+   sur ce toit). Sur un bord sans rambarde, il suffit d'avancer dans le vide.
+4. **La voile s'ouvre** toute seule environ 0,3 s après le départ (2 étages de vide au moins), avec le
+   message « Voile ouverte ! ». Option décochée : appuie sur **K** pendant la chute (à partir de 1,5 étage
+   de vide ; plus bas, le message « Trop bas pour ouvrir le parachute » s'affiche et tu tombes normalement).
+5. **Se diriger** : les touches de déplacement habituelles (avant = haut de l'écran) font glisser la voile,
+   2,5 cases par seconde au plus ; sans touche, elle avance lentement droit devant. Le personnage regarde
+   dans le sens de la glissade. Les murs t'arrêtent (pas de passe-muraille). Pendant la descente, le
+   personnage ne peut ni marcher, ni courir, ni attaquer.
+6. **Se poser** : depuis le toit du parking, environ 7 secondes de descente. Les pieds se posent sans
+   animation de chute et sans dégât ; la voile retombe, « Atterrissage réussi » s'affiche, et le parachute
+   devient **Parachute à replier** dans l'inventaire.
+7. **Replier** : clic droit sur le parachute à replier > Replier le parachute (Couture 2, 30 s). Il redevient
+   un parachute plié, prêt à resservir.
+
+### Touches (Options > Mods > Knox Parachute)
+
+| Action | Touche par défaut |
+|---|---|
+| Parachute : ouvrir la voile | K (libre dans le jeu 42.22 : aucune action du jeu ne l'utilise) |
+| Se diriger sous la voile | les touches de déplacement du jeu (celles de Options > Touches) |
+
+### Options de partie (page « Knox Parachute »)
+
+| Option | Défaut | Plage | Effet |
+|---|---|---|---|
+| Ouverture automatique | oui | oui / non | la voile s'ouvre seule dès que le porteur tombe avec au moins 2 étages de vide sous lui ; non = touche K |
+| Vitesse de descente | 1,0 | 0,5 à 1,25 | 1 = 1,3 étage par seconde (≈ 3,2 m/s) ; le mod la limite toujours pour que l'atterrissage reste sans dégâts |
+| Multiplicateur de butin du parachute | 1,0 | 0 à 5 | chance de trouver un parachute plié ; 0 = jamais (il faut le coudre). Tirages futurs seulement |
+
+### Options du joueur (Options > Mods > Knox Parachute)
+
+| Option | Défaut | Effet |
+|---|---|---|
+| Parachute : ouvrir la voile | K | touche d'ouverture pendant une chute |
+
+## Comment ça marche
+
+En une phrase : sous la voile, le mod empêche le jeu de faire tomber le personnage plus vite qu'environ
+1,3 étage par seconde, une vitesse que le jeu ne considère pas comme une « chute » ; le reste (trouver le
+sol, les toits, les escaliers) est fait par le jeu lui-même.
+
+- **La chute du jeu.** À chaque image, `IsoGameCharacter.updateFalling` ajoute la gravité (5,001 étages/s²)
+  à la vitesse de chute, fait descendre le personnage et, au sol, appelle `DoLand(vitesse)`. Sous 1,871
+  étage/s, `DoLand` ne fait rien (ni animation, ni dégâts) ; au-dessus de 2,236, il y a des dégâts ; 5,917
+  (3,5 étages de chute libre) est mortel. (vérifié : `IsoGameCharacter.updateFalling`, `DoLand`,
+  `FallingConstants`, `IsoPlayer.handleLandingImpact`, 42.22.2 ; recherche 01 § 1.)
+- **Freiner au bon moment.** Dans une image, le jeu lance d'abord `OnPlayerUpdate` (le Lua des mods), puis
+  `updateFalling`, puis `OnTick`. Le mod remet donc la vitesse de chute à « cap » dans `OnPlayerUpdate`,
+  juste avant que le jeu y ajoute g × durée de l'image ; cap = 1,3 × l'option, mais jamais plus que
+  1,75 − g × durée : la vitesse reste sous 1,75, même à 7 images par seconde (vérifié :
+  `IsoPlayer.updateInternal2` déclenche `OnPlayerUpdate` avant `IsoLivingCharacter.update` ; la durée est
+  `GameTime.getTimeDelta`, la même que celle de la chute ; banc : 7 à 60 images/s, à-coups de 0,9 s).
+- **Toucher le sol.** Quand les pieds sont à moins d'une fois et demie la descente de la prochaine image, le
+  mod les pose sur le sol (vitesse 0) : le jeu « atterrit » alors à vitesse nulle (`DoLand(0)`). Le sol est
+  celui que le jeu trouve (`getHeightAboveFloor` : premier sol plein en dessous, toit plat, escalier).
+- **Ouverture.** Elle démarre quand le jeu fait tomber le porteur (`isbFalling`, vitesse ≥ 1,871 : environ
+  0,35 étage après le départ) ; l'écart entre la vitesse et celle de la voile fond avec une constante de
+  0,15 s. Le cri de chute que le jeu lance au-dessus de 1,5 étage est coupé (`stopPlayerVoiceSound("DeathFall")`,
+  comme le jeu à l'atterrissage ; vérifié : `PlayerFallingState.enter`, `IsoPlayer.handleLandingImpact`).
+- **Se diriger.** `player:moveUnmodded(dx, dy)` ajoute un déplacement à l'image ; le jeu l'applique avec ses
+  collisions (`IsoMovingObject.preupdate` / `postupdate` / `DoCollide`) : les murs bloquent. Les
+  déplacements normaux sont coupés par `setBlockMovement(true)` (vérifié : `IsoPlayer.updateMovementFromInput`
+  sort tout de suite ; méthode éprouvée en jeu par Dragon Bloodline 0.2.2).
+- **La pose.** La variable d'animation `KP_Canopy` (vraie sous la voile) fait jouer les nœuds du mod
+  (`media/AnimSets/player/idle`, `movement`, `falling`), priorité 10 : l'animation du jeu
+  `Bob_EmoteSurrender` (bras levés, boucle stable). Dans l'état « falling », le nœud pose
+  `bLandAnimFinished = true` : l'état rend la main à « idle » dès que la chute du jeu s'arrête (vérifié :
+  `actiongroups/player/falling/to_idle.xml`, `PlayerFallingState.enter` efface cette variable).
+- **Les objets.** Parachute plié, voile ouverte et parachute à replier sont trois objets (le jeu n'envoie aux
+  autres joueurs que le type d'un objet porté). Ils sont échangés comme le jeu change un vêtement de forme
+  (`ISClothingExtraAction:complete` : retirer, ajouter, porter, `sendClothing`, `syncVisuals`) ; en multijoueur,
+  seulement sur le serveur.
+- **La voile.** 9 modèles 3D immobiles (`.glb` générés par `make_canopy.py`, un par image) portés par des
+  objets cachés `KnoxParachute.KP_Canopy_*` ; `Render3DItem` les dessine à la position du joueur dans
+  `RenderOpaqueObjectsInWorld`, avec la lumière et le brouillard du jeu (méthode vérifiée en jeu par
+  Dragon Bloodline 0.2.1 : 1 unité du modèle = 1 case avec `undoCoreScale`, angle 0 = est). Option du jeu
+  « Affichage des objets 3D » coupée : images 2D de la même voile.
+- **Eau.** À moins de 4 étages du sol, si le sol dessous est de l'eau (`isWaterSquare`), la voile file vers la
+  terre la plus proche (8 cases au plus) : se poser dans l'eau peut bloquer le personnage (recherche 01 § 4).
+- **Partie rechargée en l'air.** Le jeu ne sauvegarde pas la vitesse de chute : au chargement, la voile ouverte
+  portée est rouverte tout de suite (solo).
+
+## Compatibilité
+
+- **Multijoueur** : oui (serveur dédié et « Héberger »), voir [Multijoueur](#multijoueur). Serveur :
+  `Mods=KnoxParachute` (et `WorkshopItems=` une fois publié).
+- **Partie existante** : peut être ajouté en cours de partie (le butin ne change que dans les meubles pas encore
+  ouverts).
+- **Retirer le mod** : les objets du mod disparaissent. Faire une copie de la sauvegarde avant. Ne pas le retirer
+  pendant une descente.
+- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé ; trois nœuds d'animation ajoutés
+  (ils ne jouent que si `KP_Canopy` est vraie) ; quatre listes de butin de l'armée complétées.
+- **Mods en conflit connus** : aucun connu. Un mod qui change la chute du jeu ou l'emplacement « dos » pourrait
+  gêner ⏳.
+
+## Multijoueur
+
+Pour les joueurs, rien ne change : chacun voit les parachutistes en l'air, leur voile et leur pose, et
+entend l'ouverture, le vent et l'atterrissage.
+
+| Quoi | Qui l'exécute | En multijoueur |
+|---|---|---|
+| Ouverture, descente, pilotage, pose des pieds au sol | le jeu du parachutiste | ✅ (banc) comme sa position, toujours décidée par son propre jeu |
+| Objet porté changé (plié → ouvert → à replier) | le **serveur** | ✅ (banc) vu par le parachutiste et par tous les autres |
+| Pas de dégâts de chute | le **serveur** | ✅ (banc) le serveur fait tomber sa propre copie du joueur, posée à l'étage entier ; il remet sa chute à zéro à chaque tic pendant la descente et 3 s après (sans cela : dégâts au sol, montré par le banc) |
+| Parachutiste visible en l'air, à la bonne hauteur | chaque joueur | ✅ (banc) cases créées en l'air autour de lui (le jeu retire du monde un joueur au-dessus d'une case inexistante), hauteur exacte tenue (le jeu n'envoie que l'étage entier) |
+| Voile, pose bras levés, sons | chaque joueur | ✅ (banc) chacun les fait lui-même d'après l'état relayé par le serveur ; sons locaux (`playSoundImpl`), jamais en double |
+| Reconnexion en l'air | le jeu du joueur + le serveur | ✅ (banc) reposé au sol à la verticale, sans dégâts ; la voile devient « à replier » |
+| Messages forgés | le serveur | ✅ (banc) vérifiés (objet porté sur le serveur, distance, cadence, voile du bon joueur) |
+
+**Pour l'administrateur** : rien à régler. L'anti-triche de vitesse du jeu (20 cases/s à l'horizontale) n'est
+pas touché (2,5 cases/s au plus). Conseil : ajouter `-KnoxParachute.pos` à `ClientCommandFilter` (5 messages
+de position par seconde pendant une descente) pour ne pas remplir le journal des commandes.
+
+**Tester à plusieurs** : « Héberger » depuis le menu, et un deuxième ordinateur qui rejoint la partie (le mod
+copié dans son `~/Zomboid/mods/`). Sauter du toit du parking pendant que l'autre regarde depuis la rue.
+
+**État** : banc hors jeu ✅ (0.1.0, 2026-11-28 : serveur + parachutiste + témoin, latence jusqu'à 300 ms ;
+6 versions cassées du mod attrapées). En jeu : ⏳ pas encore testé.
+
+## Limites connues
+
+- Pas encore testé en jeu (voir le CHANGELOG pour la liste à vérifier).
+- Le pilotage se fait au clavier (touches de déplacement) ; à la manette, la voile descend et glisse droit
+  devant ⏳.
+- Un sac à dos et le parachute ne se portent pas en même temps (même emplacement « dos »).
+- Toits en pente et grandes étendues d'eau sous le point d'atterrissage ne sont pas traités à part ⏳.
+- Zombies au sol : rien de spécial, on se pose debout au milieu d'eux (se diriger avant).
+- Retirer le parachute du dos en plein vol (menu de l'inventaire) ferme la voile : on tombe.
+- Si le jeu rame très fort (une image de près d'une seconde), on peut voir un instant l'animation de chute
+  du jeu, sans dégâts.
+- Chez les autres joueurs, le parachutiste est montré avec le retard du réseau (environ 0,1 à 0,3 étage plus
+  haut que chez lui à une latence normale).
+
+## Langues
+
+| Langue | Code | Fichiers |
+|---|---|---|
+| Français | FR | `media/lua/shared/Translate/FR/*.json` |
+| Anglais | EN | `media/lua/shared/Translate/EN/*.json` |
+
+## Questions fréquentes
+
+- **La voile ne s'ouvre pas ?** Il faut porter le parachute **plié** (pas « à replier ») et tomber d'assez
+  haut : 2 étages de vide pour l'ouverture automatique, 1,5 étage pour la touche K. Vérifie aussi l'option de
+  partie « Ouverture automatique ».
+- **Je ne trouve jamais de parachute ?** Il est rare (≈ 0,3 à 1,3 % par meuble de l'armée) : le plus sûr est de
+  le coudre (voir [Le fabriquer](#le-fabriquer)).
+- **Je ne peux pas coudre ?** Il faut Couture 4, une table ou un plan de travail, et un sac à dos **vide** que tu
+  ne portes pas.
+- **Où sauter ?** Le toit du parking à étages de Louisville (étage 9), voir [Dans le jeu](#dans-le-jeu).
+- **Puis-je retirer le mod ?** Oui, les objets du mod disparaissent ; faire une copie de la sauvegarde avant.
+
+## Signaler un bug
+
+Donner : la version du jeu, la version du mod, la liste des mods actifs, et les lignes autour de l'erreur
+dans `~/Zomboid/console.txt`. Essayer d'abord avec ce mod seul. Avec `-debug`, les lignes `[KnoxParachute]` du
+journal décrivent chaque ouverture, la descente (une ligne par seconde) et l'atterrissage.
+
+## Pour développer
+
+| Dossier / fichier | Rôle |
+|---|---|
+| `mod/Contents/mods/KnoxParachute/42/` | le mod (`mod.info`, `media/`) |
+| `media/lua/shared/KnoxParachute/KP_Core.lua` | constantes du jeu et du mod, objets portés (`KP.swapWorn`), sons |
+| `media/lua/shared/KnoxParachute/KP_Net.lua` | messages joueur ↔ serveur (appel direct en solo) |
+| `media/lua/shared/KnoxParachute/KP_CanopyData.lua` | images de la voile (généré par `make_canopy.py`) |
+| `media/lua/client/KnoxParachute/KP_Client.lua` | ouverture, descente, pilotage, atterrissage, touche, reprise |
+| `media/lua/client/KnoxParachute/KP_View.lua` | les voiles des autres joueurs (multijoueur) |
+| `media/lua/client/KnoxParachute/KP_Render.lua` | dessin 3D et 2D des voiles |
+| `media/lua/server/KnoxParachute/KP_Server.lua` | le serveur (vérifications, objet porté, chute de sa copie, relais) |
+| `media/lua/server/KnoxParachute/KP_Loot.lua` | butin |
+| `media/scripts/KnoxParachute/` | objets, recettes, sons, voile 3D (`KP_Canopy3D.txt`, généré) |
+| `media/AnimSets/player/*/KP_Canopy*.xml` | pose sous la voile |
+| `make_canopy.py`, `make_assets.py` | génèrent la voile 3D, ses images 2D, les icônes, l'affiche, les sons et les images du README |
+| `tests/sim_kp.lua`, `tests/sim_mp.lua`, `tests/kp/` | bancs d'essai hors jeu (solo, multijoueur) |
+| `docs/plan.md`, `docs/recherche/` | plan technique et recherches |
+
+Installation pour tester : `ln -s "$PWD/mod" ~/Zomboid/Workshop/KnoxParachute`.
+
+Régénérer (Python 3 standard, sans dépendance) :
+
+```sh
+python3 -I make_canopy.py     # voile 3D (.glb), texture, images 2D, KP_CanopyData.lua, rendu_voile.png, voile_anim.png
+python3 -I make_assets.py     # icônes, icon.png, poster.png (= docs/images/affiche.png), icônes du README, sons
+```
+
+Cartes du README : `pz_map.py --point "12633,1976,9,…"` (`ou_sauter.png`) et
+`pz_where.py --loot …/KP_Loot.lua --json` puis `pz_map.py --from-where … --overview --by-label --max-points 60`
+(`ou_trouver.png`), outils du skill `pz-mod-docs`.
+
+Tests hors jeu (Lua 5.5, `/opt/homebrew/bin/lua`) :
+
+```sh
+lua tests/sim_kp.lua mod/Contents/mods/KnoxParachute/42/media/lua              # solo
+lua tests/sim_mp.lua mod/Contents/mods/KnoxParachute/42/media/lua              # multijoueur (--seed, --latency, --jitter)
+lua tests/sim_mp.lua mod/Contents/mods/KnoxParachute/42/media/lua --selftest   # + versions cassées du mod
+```
+
+## Sources et outils
+
+Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le code du jeu qui a raison.
+
+### Ressources de tiers incluses
+
+Aucune : la voile 3D, les icônes, l'affiche et les sons sont générés par les scripts du dépôt
+(`make_canopy.py`, `make_assets.py`). Le parachute porté utilise le modèle et la texture du sac ALICE **du jeu**
+par leur nom (`ClothingItem = Bag_ALICEpack`, `WorldStaticModel = ALICE_Pack_Ground`) : aucun fichier du jeu
+n'est copié. La pose utilise une animation du jeu par son nom (`Bob_EmoteSurrender`).
+
+### Code du jeu (42.22.2)
+
+| Comportement | Vérifié dans |
+|---|---|
+| Chute : gravité, descente, atterrissage, `DoLand` ; seuils 1,871 / 2,236 / 5,917 | `IsoGameCharacter.updateFalling`, `DoLand`, `FallingConstants` (recherche 01 § 1.1-1.3) |
+| Ordre d'une image : `OnPlayerUpdate` avant la chute, `OnTick` après | `IsoPlayer.updateInternal1/2`, `IsoGameCharacter.updateInternal` (recherche 01 § 1.1) |
+| Durée de l'image de la chute | `GameTime.getTimeDelta` |
+| Un client ne calcule pas ses dégâts ; le serveur, si (impact de sortie de chute, copie à l'étage entier, dt × 0,16) | `IsoPlayer.handleLandingImpact`, `StatePacket.processServer`, `PlayerFallingState.processOnExit`, `IsoPlayer.updateRemotePlayer` (recherche 01 § 3.1) |
+| Cri de chute lancé et coupé | `PlayerFallingState.enter` (`playerVoiceSound("DeathFall")`), `IsoPlayer.handleLandingImpact` (`stopPlayerVoiceSound`) |
+| `bLandAnimFinished` effacée en entrant dans la chute | `PlayerFallingState.enter` |
+| Sortie de l'état « falling » | `media/actiongroups/player/falling/to_idle.xml` |
+| `moveUnmodded` = déplacement de l'image, appliqué avec collisions ; `setBlockMovement` coupe le déplacement normal | `IsoPlayer.moveUnmodded`, `IsoMovingObject.moveUnmoddedInternal`, `preupdate`, `postupdate`, `IsoPlayer.updateMovementFromInput` |
+| Joueur distant retiré du monde sans case ; position à l'étage entier | `PlayerPacket.processClient` (recherche 01 § 3.3, Dragon Bloodline) |
+| Objet porté : vêtement au dos, échange sur le serveur, `setWornItem` → `syncClothing` envoyé à tous | `ISClothingExtraAction:complete`, `IsoGameCharacter.setWornItem`, `IsoPlayer.syncClothing` (recherche 02 § 2) |
+| Recette : clés, `flags[IsEmpty;IsNotWorn]`, 15 sacs à dos, durée affichée = time / 10 | `recipes_tailoring_leatherAndHide.txt`, `InputScript`, `ISCraftRecipeInfoBox.lua` (recherche 02 § 1) |
+| Touche K libre | `media/lua/shared/keyBinding.lua` |
+| `Hidden = true` ne change que les listes d'objets | `Item.DoParam`, `InventoryItem.isHidden` |
+| Animation `Bob_EmoteSurrender` : bras levés, boucle stable | `media/anims_X/Bob/Bob_EmoteSurrender.x`, `AnimSets/player/emote/looped.xml` |
+| Butin : listes tirées par des pièces, chance par meuble | `ProceduralDistributions.lua`, `Distributions.lua`, `ItemPickerJava` (outils `pz_where.py`, `loot_chance.py`) |
+
+### Documentation et outils de la communauté
+
+| Source | Rôle pour ce mod |
+|---|---|
+| Umbrella (déclarations Lua du jeu, version 42.22.2) | chaque méthode appelée par le mod y est vérifiée (banc solo) |
+| pz-scripts-data (42.21.0) | clés des scripts d'objets et de recettes |
+| `PZAPI/ModOptions.lua` du jeu | touche du mod (Options > Mods) |
+
+### Mods étudiés
+
+| Mod | Ce qui a servi |
+|---|---|
+| **Dragon Bloodline** (même auteur, dépôt privé) | toutes les méthodes du multijoueur (messages avec appel direct en solo, serveur, cases créées en l'air, hauteur tenue, pose par variable d'animation, chute remise à zéro sur le serveur, reconnexion en l'air), dessin `Render3DItem` avec préchargement, écriture des `.glb` et `.png` en Python, banc multijoueur (`tests/kp/strict.lua`, `util.lua`, `net.lua` en sont copiés) |
+| Retro Ray Gun, Plasma Saber (même auteur) | syntaxe des objets, recettes, traductions JSON, options de partie, butin, sons en boucle, testés en jeu |
+| Workshop 3816856700 | étudié pour la recherche 01 : remise à zéro de la chute sur le serveur |
+| Workshop 3610005735 (ALICE Gear), 3470422050 (KATTAJ1), 3521263771 | étudiés pour la recherche 02 : emplacements de corps à soi, noms de `ClothingItem` |
+
+### Outils
+
+| Outil | Rôle |
+|---|---|
+| `make_canopy.py`, `make_assets.py` (dépôt) | voile 3D, images, icônes, affiche, sons |
+| `tests/sim_kp.lua`, `tests/sim_mp.lua` (dépôt) | bancs d'essai hors jeu |
+| `pz_where.py`, `loot_chance.py`, `pz_map.py` (skill `pz-mod-docs`) | où trouver le parachute, chance par meuble, cartes (dessinées à partir des fichiers de carte du jeu : worldmap.xml, streets.xml, forest.pyramid.zip) |
+| `check_readme.py` (skill `pz-mod-docs`) | contrôle de ce README |
+| petit désassembleur de classes Java (dossier de travail, non versionné) | lecture du code du jeu sans l'exécuter |
+
+### Recherches
+
+- [docs/recherche/01_chute_et_atterrissage.md](docs/recherche/01_chute_et_atterrissage.md) : la chute du jeu, les
+  seuils de dégâts, comment ralentir la descente, qui calcule les dégâts en multijoueur, ce que voient les
+  autres, le parking de 10 étages, les cas limites.
+- [docs/recherche/02_objet_recette_voile.md](docs/recherche/02_objet_recette_voile.md) : l'objet porté, la recette,
+  les trois états, la voile en 3D vue par tous, le butin, les sons.
+- [docs/plan.md](docs/plan.md) : le plan technique de la 0.1 et ses écarts avec les recherches.
+
+### Tests en jeu
+
+Pas encore faits (⏳). Les fichiers à lire après un test : `~/Zomboid/console.txt` (lignes `[KnoxParachute]`
+avec `-debug`) ; résultats dans [CHANGELOG.md](CHANGELOG.md).
+
+### Droits
+
+© 2026 fb1cc8d3. Tous droits réservés (dépôt privé). Project Zomboid est un jeu de The Indie Stone ; ce mod
+n'est pas officiel.

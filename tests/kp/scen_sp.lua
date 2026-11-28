@@ -249,6 +249,16 @@ SC[#SC + 1] = { "g", "mort en l'air : la voile se ferme sans erreur", function(o
     H:check(#proc.frame.calls3D == 0, "la voile est encore dessinée après la mort")
 end }
 
+SC[#SC + 1] = { "g2", "parachute retiré du dos en plein vol : la voile disparaît, chute normale du jeu", function(o)
+    local H, proc, lp = newSP(o)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 7 end, 10), "pas d'ouverture")
+    lp._worn[BACK] = nil                                     -- le joueur l'enlève (menu de l'inventaire)
+    H:run(1.5)
+    H:check(lp._vars.KP_Canopy == false and not lp._block, "la voile est restée ouverte sans parachute sur le dos")
+    H:check(lp._fallingEntered and lp._fallingEntered >= 1, "pas de chute après avoir retiré le parachute")
+end }
+
 SC[#SC + 1] = { "h", "sauvegarde et rechargement en l'air : la voile se rouvre, atterrissage en douceur", function(o)
     local H, proc, lp = newSP(o)
     lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
