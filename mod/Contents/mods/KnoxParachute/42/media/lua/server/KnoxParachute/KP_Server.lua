@@ -29,18 +29,21 @@ local Net = KP.Net
 local OPEN_MIN_MS = 1500        -- au plus une ouverture toutes les 1,5 s par joueur
 local POS_EVERY_MS = 120        -- « pos » : un message toutes les 120 ms en moyenne (le joueur en envoie toutes les 200 ms)...
 local POS_BURST = 3             -- ... avec 3 d'avance permis (le réseau en rapproche parfois plusieurs)
-local SILENCE_MS = 10000        -- une voile sans nouvelles depuis 10 s est fermée
-local MAX_DESCENT_MS = 120000   -- aucune descente ne dure 2 minutes (z = 31 à 0,5 étage/s : 62 s)
+local SILENCE_MS = 10000        -- une voile sans nouvelles depuis 10 s n'est plus montrée aux autres (voir onTick)
+local MARGIN = 1.25             -- marge sur la descente la plus longue (Server.maxDescentMs)
 local GRACE_MS = 3000           -- après l'atterrissage : chute de la copie encore remise à zéro 3 s
 local REJOIN_GRACE_MS = 10000   -- ... et 10 s pour un joueur revenu en l'air (reposé au sol par son jeu)
 local XY_SLACK = 6              -- cases d'écart permises entre la copie du serveur (en retard) et le message
-local Z_SLACK = 3               -- étages d'écart permis (la copie du serveur est à l'étage entier)
+local Z_ABOVE = 1.5             -- étages permis AU-DESSUS de la copie du serveur (elle est à l'étage entier, arrondi en dessous)
+local Z_SLACK = 3               -- étages permis en dessous de la copie, plus ce que la chute a parcouru pendant son retard...
+local LAG_S = 0.6               -- ... ce retard : position envoyée toutes les 200 ms + trajet + tic du serveur, large
+local FALL_MAX = 20             -- vitesse de chute annoncée prise au plus à 20 étages/s (z = 31 : 17,6 à l'arrivée)
 local STEP_MAX = 3.5            -- vitesse horizontale permise entre deux « pos » (cases/s), le pilotage en fait 2,5
 
 -- Voiles en cours, par numéro de joueur : { n, x, y, z, s, openMs, lastMs, landed, holdUntil, tokens, tokMs }
 Server.canopies = {}
 Server.nextN = 0                -- numéro de voile (jamais réutilisé pendant la vie du serveur)
-Server.stats = { open = 0, pos = 0, land = 0, refused = 0, ignored = 0, held = 0 }
+Server.stats = { open = 0, pos = 0, land = 0, refused = 0, ignored = 0, held = 0, resumed = 0, silenced = 0 }
 
 local function now() return getTimestampMs() end
 
@@ -65,14 +68,34 @@ local function holdFall(p)
     end
 end
 
--- Position annoncée plausible ? En multijoueur, la copie du serveur suit le joueur avec jusqu'à 200 ms de
--- retard et à l'étage entier : on laisse de la marge. En solo, c'est le même personnage : rien à vérifier.
-local function plausible(player, x, y, z)
+-- La descente la plus longue possible, en millisecondes : du plus haut étage du jeu (KP.MAX_Z + 1
+-- étages de vide) à la vitesse la plus lente, avec une marge. La plus lente : celle de l'option
+-- « Vitesse de descente », ou KP.VC_MIN quand le jeu rame très fort (KP.capFor : images de 0,3 s et plus).
+-- En 0.1.0, 120 s fixes : moins que 32 étages à 0,25 étage/s (128 s), la voile se fermait sur le serveur
+-- pendant une descente lente (revue de la 0.1.0, § 11). Ici : 32 / 0,25 × 1,25 = 160 s.
+function Server.maxDescentMs()
+    local slowest = math.min(KP.descentSpeed(), KP.VC_MIN)
+    return math.floor((KP.MAX_Z + 1) / slowest * 1000 * MARGIN)
+end
+
+-- Position annoncée plausible ? En multijoueur, la copie du serveur suit le joueur EN RETARD (la position
+-- part toutes les 200 ms, puis le trajet, puis le tic du serveur) et à l'étage ENTIER, arrondi en dessous
+-- (NetworkPlayerAI.setStatic / setMoving : (byte)fastfloor(getZ())). Pendant une chute, le joueur est donc
+-- PLUS BAS que la copie, d'autant plus qu'il tombe vite : en 0.1.0, un écart de 3 étages au plus, dans les
+-- deux sens, refusait l'ouverture à la touche après une longue chute libre (10 étages/s × 0,3 s de retard
+-- = 3 étages, revue de la 0.1.0, § 3). Ce qui serait suspect, c'est d'être AU-DESSUS de la copie : on
+-- garde là une marge serrée (l'arrondi), et en dessous une marge qui grandit avec la vitesse de chute
+-- annoncée (f, bornée). En solo, c'est le même personnage : rien à vérifier.
+function Server.plausible(player, x, y, z, f)
     if KP.mode() ~= "server" then return true end
     if KP.dist2(x, y, player:getX(), player:getY()) > XY_SLACK then return false end
-    if math.abs(z - player:getZ()) > Z_SLACK then return false end
-    return z >= -1 and z <= 32
+    local sz = player:getZ()
+    if z > sz + Z_ABOVE then return false end
+    local fall = KP.clamp(Net.num(f) or 0, 0, FALL_MAX)
+    if z < sz - (Z_SLACK + fall * LAG_S) then return false end
+    return z >= -1 and z <= KP.MAX_Z + 1
 end
+local plausible = Server.plausible
 
 -- Relaie l'état d'une voile aux joueurs proches (sauf le parachutiste, qui le connaît).
 local function relay(player, c, extra)
@@ -94,8 +117,12 @@ function H.open(player, args)
     local id = KP.netId(player)
     local c = Server.canopies[id]
     if c and not c.landed then return ignore(player, "open", "already open") end
-    if c and now() - c.openMs < OPEN_MIN_MS then return refuse(player, "open", "IGUI_KP_Refused", q, "too soon") end
-    if not plausible(player, x, y, z) then
+    -- (anti-rafale, en multijoueur seulement : en solo, il n'y a rien à protéger, et un deuxième parachute
+    -- enfilé juste après le premier doit pouvoir s'ouvrir)
+    if KP.mode() == "server" and c and now() - c.openMs < OPEN_MIN_MS then
+        return refuse(player, "open", "IGUI_KP_Refused", q, "too soon")
+    end
+    if not plausible(player, x, y, z, args.f) then
         return refuse(player, "open", "IGUI_KP_Refused", q, string.format("position %.1f,%.1f,%.2f too far from %.1f,%.1f,%.2f",
             x, y, z, player:getX(), player:getY(), player:getZ()))
     end
@@ -123,11 +150,33 @@ end
 function H.pos(player, args)
     local id = KP.netId(player)
     local c = Server.canopies[id]
-    if not c or c.landed then return ignore(player, "pos", "no open canopy") end
+    if not c then return ignore(player, "pos", "no open canopy") end
     local x, y, z, s = Net.num(args.x), Net.num(args.y), Net.num(args.z), Net.num(args.s)
     if not (x and y and z and s) then return ignore(player, "pos", "bad fields") end
     if Net.num(args.q) ~= c.q then return ignore(player, "pos", "other canopy") end
     if s <= c.s then return ignore(player, "pos", "stale") end
+    local back = KP.backType(player)
+    if c.landed then
+        -- Voile fermée parce que le joueur ne donnait plus de nouvelles (son jeu figé, onTick) : s'il en
+        -- redonne, pour la même voile, toujours portée ouverte, elle reprend (nouveau numéro : les autres
+        -- joueurs, qui l'ont oubliée, la revoient). Revue de la 0.1.0, § 11.
+        if not (c.silenced and back == KP.ITEM_OPEN) then return ignore(player, "pos", "no open canopy") end
+        Server.nextN = Server.nextN + 1
+        c.n, c.landed, c.silenced, c.holdUntil = Server.nextN, false, nil, nil
+        c.tokens, c.tokMs = POS_BURST, now()            -- (lastMs garde l'heure du dernier « pos » : saut permis en conséquence)
+        Server.stats.resumed = Server.stats.resumed + 1
+        KP.log(string.format("canopy of %s back after a silence: #%d", KP.who(player), c.n))
+    end
+    -- La voile ouverte n'est plus sur le dos de la copie du serveur : retirée en l'air, ou remplacée par un
+    -- autre parachute plié qu'on enfile. Plus de voile (son jeu la ferme aussi, KP_Client.lua) ; le parachute
+    -- plié enfilé pourra s'ouvrir à son tour (« open » suivant). Revue de la 0.1.0, § 6.
+    if back ~= KP.ITEM_OPEN then
+        c.landed = true
+        c.holdUntil = now() + GRACE_MS
+        relay(player, c, { on = false })
+        KP.log(string.format("canopy #%d of %s closed: open canopy no longer worn (%s)", c.n, KP.who(player), tostring(back)))
+        return
+    end
     -- seau de jetons : un jeton toutes les 120 ms, 3 d'avance
     local t = now()
     c.tokens = math.min(POS_BURST, c.tokens + (t - c.tokMs) / POS_EVERY_MS)
@@ -135,7 +184,7 @@ function H.pos(player, args)
     if c.tokens < 1 then return ignore(player, "pos", "rate") end
     c.tokens = c.tokens - 1
     local dt = math.max(0.1, (t - c.lastMs) / 1000)
-    if KP.dist2(c.x, c.y, x, y) > 1.5 + STEP_MAX * dt or not plausible(player, x, y, z) then
+    if KP.dist2(c.x, c.y, x, y) > 1.5 + STEP_MAX * dt or not plausible(player, x, y, z, args.v) then
         return ignore(player, "pos", "jump")
     end
     if z > c.z + 0.5 then return ignore(player, "pos", "climbing") end      -- une voile ne remonte pas
@@ -169,7 +218,7 @@ function H.land(player, args)
         Server.canopies[id] = c
     end
     c.x, c.y, c.z, c.lastMs = x, y, z, t
-    c.landed = true
+    c.landed, c.silenced = true, nil
     c.holdUntil = t + (args.r == true and REJOIN_GRACE_MS or GRACE_MS)
     Server.stats.land = Server.stats.land + 1
     local told = relay(player, c, { on = false, l = true })
@@ -181,8 +230,8 @@ end
 function H.abort(player, args)
     local id = KP.netId(player)
     local c = Server.canopies[id]
-    if not c or c.landed then return ignore(player, "abort", "no open canopy") end
-    c.landed = true
+    if not c or (c.landed and not c.silenced) then return ignore(player, "abort", "no open canopy") end
+    c.landed, c.silenced = true, nil
     c.holdUntil = now() + GRACE_MS
     relay(player, c, { on = false })
     KP.log(string.format("abort #%d by %s: %s", c.n, KP.who(player), tostring(args.why)))
@@ -223,11 +272,24 @@ function Server.onTick()
         else
             holdFall(p)
             Server.stats.held = Server.stats.held + 1
-            if t - c.lastMs > SILENCE_MS or t - c.openMs > MAX_DESCENT_MS then
+            local maxMs = Server.maxDescentMs()
+            if t - c.openMs > maxMs then
+                -- plus longue que la plus longue descente possible : fermée pour de bon
                 c.landed = true
                 c.holdUntil = t + GRACE_MS
                 relay(p, c, { on = false })
-                KP.log(string.format("canopy #%d of %s closed: no news for %d ms", c.n, KP.who(p), t - c.lastMs))
+                KP.log(string.format("canopy #%d of %s closed: open for %d ms (longest descent %d ms)", c.n, KP.who(p), t - c.openMs, maxMs))
+            elseif t - c.lastMs > SILENCE_MS then
+                -- Pas de nouvelles depuis 10 s (son jeu figé, un chargement) : la voile n'est plus montrée aux
+                -- autres, mais le joueur est peut-être encore en l'air. Sa copie reste protégée jusqu'à la fin
+                -- de la plus longue descente possible, et la voile reprend à son prochain « pos » (H.pos).
+                -- En 0.1.0, la protection s'arrêtait 3 s plus tard : dégâts au sol si le jeu repartait.
+                c.landed = true
+                c.silenced = true
+                c.holdUntil = c.openMs + maxMs
+                Server.stats.silenced = Server.stats.silenced + 1
+                relay(p, c, { on = false })
+                KP.log(string.format("canopy #%d of %s hidden: no news for %d ms (fall still held)", c.n, KP.who(p), t - c.lastMs))
             end
         end
     end

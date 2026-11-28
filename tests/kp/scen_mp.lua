@@ -10,7 +10,10 @@ local BACK = "base:back"
 local PACKED, OPEN, USED = "KnoxParachute.Parachute", "KnoxParachute.ParachuteDeployed", "KnoxParachute.ParachuteUsed"
 local ROOF = { x = 12617.5, y = 1975.5, z = 9 }
 local EDGE = { x = 12611.5, y = 1975.5 }
+local TOWER = { x = 12563.5, y = 1948.5, z = 26 }        -- toit-terrasse de la tour (world.lua)
+local TOWER_EDGE = { x = 12563.5, y = 1943.5 }            -- au nord, dans le vide
 local KEY_K = 37
+local SOLID = { ground = true, water = true, room = true, roof = true }
 
 local function back(p) local it = p._worn[BACK]; return it and it._ft or nil end
 local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
@@ -42,16 +45,17 @@ return function(o)
     table.insert(H.frameProbes, function(p, frame)
         if p ~= B or not watching then return end
         local ra = B.players[1]
-        local canopyNear = false
+        local canopyNear, lit = false, nil
         for _, c in ipairs(frame.calls3D) do
             -- la voile est dessinée là où B voit A (sa copie), à ses pieds
             if c.ft:match("^KnoxParachute%.KP_Canopy_") and ra and U.dist2(c.x, c.y, ra._x, ra._y) < 0.3 and math.abs(c.z - ra._z) < 0.05 then
                 canopyNear = true
+                lit = c.sqKind                               -- la case qui l'éclaire
             end
         end
         table.insert(seen, { t = H.now, inWorld = ra and ra._inWorld, z = ra and ra._z, x = ra and ra._x, y = ra and ra._y,
                              az = la._z, ax = la._x, ay = la._y, canopyVar = ra and ra._vars.KP_Canopy == true,
-                             drawn = canopyNear or #frame.draws2D > 0, aOpen = la._vars.KP_Canopy == true })
+                             drawn = canopyNear or #frame.draws2D > 0, aOpen = la._vars.KP_Canopy == true, lit = lit })
     end)
     local serverMax = 0
     local canTicks = {}
@@ -93,7 +97,7 @@ return function(o)
     H:hold(A, Game.KEYMAP.Forward, false)
     H:hold(A, Game.KEYMAP.Left, false)
     H:check(landed, "A ne s'est pas posé", H:context())
-    local frames, inWorld, zok, drawn, pose, maxDz = 0, 0, 0, 0, 0, 0
+    local frames, inWorld, zok, drawn, pose, maxDz, darkLit, lit3D = 0, 0, 0, 0, 0, 0, 0, 0
     local firstOpen
     local dzs = {}
     for _, f in ipairs(seen) do
@@ -107,6 +111,10 @@ return function(o)
             if f.inWorld and dz < zTol and U.dist2(f.x, f.y, f.ax, f.ay) < xyTol then zok = zok + 1 end
             if f.drawn then drawn = drawn + 1 end
             if f.canopyVar then pose = pose + 1 end
+            if f.lit then
+                lit3D = lit3D + 1
+                if not SOLID[f.lit] then darkLit = darkLit + 1 end
+            end
         end
     end
     H:check(frames > 100, "trop peu d'images de B pendant la descente (" .. frames .. ")")
@@ -118,6 +126,9 @@ return function(o)
     H:check(drawn / frames >= 0.95, string.format("chez B, voile dessinée sur %d images / %d", drawn, frames))
     H:check(pose / frames >= 0.95, string.format("chez B, pose KP_Canopy sur la copie de A sur %d images / %d", pose, frames))
     H:check(B.stats.created > 0, "B n'a créé aucune case en l'air")
+    -- la voile 3D éclairée par une vraie case (le sol sous elle), jamais par une case d'air (créée par B, ou
+    -- l'anneau sans sol autour d'un bâtiment) : revue 0.1.0 § 5
+    H:check(lit3D > 50 and darkLit == 0, string.format("chez B, voile de A éclairée par une case sans sol sur %d images / %d", darkLit, lit3D))
     ok("b", string.format("(%d images : dans le monde %d%%, bien placé %d%%, voile %d%%, écart de hauteur médian %.2f, max %.2f étage, %d cases créées chez B)",
         frames, floor(100 * inWorld / frames), floor(100 * zok / frames), floor(100 * drawn / frames), medDz, maxDz, B.stats.created))
 
@@ -234,6 +245,141 @@ return function(o)
     H:check(back(S.players[4]) == nil and has(Game.invTypes(S.players[4]), USED), "serveur : la voile n'est pas devenue « à replier »")
     H:check(back(la3) == nil and has(Game.invTypes(la3), USED), "A3 : la voile n'est pas devenue « à replier »")
     ok("g", string.format("(revenu à l'étage %d, reposé au sol)", sz))
+
+    -- ------------------------------------------------------------ h. longue chute libre, puis K
+    step("h", "C (ouverture automatique coupée) tombe 2,5 s du toit de la tour (z = 26) puis appuie sur K : le serveur, dont la copie est en retard et à l'étage entier, accepte (revue 0.1.0 § 3)")
+    local C, lc = H:connect("C", { id = 5, user = "carol", x = TOWER.x, y = TOWER.y, z = TOWER.z, worn = { [BACK] = PACKED } })
+    C.sandbox.KnoxParachute.AutoOpen = false
+    H:run(0.6)
+    local KSv = S.env.KnoxParachute.Server
+    local sc = S.players[5]
+    -- la règle elle-même, sur la copie du serveur (z = 26) : 5 étages plus bas à 12 étages/s, oui ; 2,5 étages
+    -- plus haut, non ; 5 étages plus bas sans vitesse de chute, non
+    H:check(sc._z == 26, "copie du serveur de C pas au toit de la tour : " .. tostring(sc._z))
+    H:check(KSv.plausible(sc, sc._x, sc._y, 21, 12) == true, "serveur : ouverture 5 étages sous sa copie en retard (chute à 12 étages/s) refusée")
+    H:check(KSv.plausible(sc, sc._x, sc._y, 28.5, 12) == false, "serveur : ouverture 2,5 étages AU-DESSUS de sa copie acceptée")
+    H:check(KSv.plausible(sc, sc._x, sc._y, 21, 0) == false, "serveur : 5 étages sous sa copie sans chute annoncée accepté")
+    local hDamage = #H.fallDamage
+    local t0 = H.now
+    lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
+    local pressedAt, pressV, pressZ
+    H:runUntil(function()
+        if not pressedAt and lc._lfs >= 12 then H:press(C, KEY_K); pressedAt, pressV, pressZ = H.now, lc._lfs, lc._z end
+        return pressedAt and H.now - pressedAt > 1500
+    end, 8)
+    H:check(pressedAt, "C ne tombe pas assez vite", H:context())
+    H:check(#H.net:find({ dir = "S>C", to = "C", cmd = "res", since = t0 }) == 0,
+        string.format("le serveur a refusé l'ouverture de C (K à %.1f étages/s) : %s", pressV, U.dump(H.net:find({ dir = "S>C", to = "C", cmd = "res", since = t0 }), 3)), H:context())
+    local canC = KSv.canopies[5]
+    H:check(lc._vars.KP_Canopy == true and canC and not canC.landed, "C : voile pas ouverte (ou fermée par le serveur)", H:context())
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == false end, 25), "C ne s'est pas posé", H:context())
+    H:run(4)
+    H:check(#H.fallDamage == hDamage, "dégâts de chute de C : " .. U.dump(H.fallDamage))
+    H:check(has(Game.invTypes(sc), USED) and back(sc) == nil, "serveur : la voile de C n'est pas devenue « à replier »")
+    ok("h", string.format("(K à %.1f étages/s, à z = %.1f)", pressV, pressZ))
+
+    -- ------------------------------------------------------------ i. refus : une seule fois
+    step("i", "refus du serveur (C croit porter un parachute plié, sa copie du serveur non) : la voile se ferme UNE fois, pas de nouvelle ouverture en boucle (revue 0.1.0 § 4)")
+    C.sandbox.KnoxParachute.AutoOpen = true
+    local fake = H:newItem(C, PACKED)                       -- seulement chez C : désaccord avec le serveur
+    table.insert(lc._inv._items, fake)
+    lc._worn[BACK] = fake
+    H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
+    H:run(0.6)
+    t0 = H.now
+    local openSounds0 = count(C.sounds, function(x) return x.name == "KP_Open" end)
+    lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
+    H:runUntil(function() return H.now - t0 > 2000 and lc._z <= 0.001 end, 10)
+    H:run(1)
+    local opens = #H.net:find({ dir = "C>S", from = "C", cmd = "open", since = t0 })
+    local refusals = #H.net:find({ dir = "S>C", to = "C", cmd = "res", since = t0 })
+    local openSounds = count(C.sounds, function(x) return x.name == "KP_Open" end) - openSounds0
+    H:check(opens == 1 and refusals == 1, string.format("C : %d demandes d'ouverture, %d refus pendant la chute (attendu 1 et 1)", opens, refusals))
+    H:check(openSounds == 1, string.format("C : son d'ouverture joué %d fois", openSounds))
+    H:check(lc._vars.KP_Canopy == false and not lc._block, "C : pose ou blocage pas retirés après le refus")
+    H:check(C.env.KnoxParachute.Client.refused == nil, "C : toujours « refusé » une fois au sol (plus d'ouverture automatique ?)")
+    ok("i", string.format("(%d demande, %d refus, son %d fois)", opens, refusals, openSounds))
+
+    -- ------------------------------------------------------------ j. 2e parachute enfilé en l'air
+    step("j", "C enfile un 2e parachute plié sous la voile : la voile se ferme (chez C et sur le serveur), le 2e s'ouvre et sert (revue 0.1.0 § 6)")
+    for i = #lc._inv._items, 1, -1 do if lc._inv._items[i] == fake then table.remove(lc._inv._items, i) end end
+    lc._worn[BACK] = nil
+    local p1, p2 = H:newItem(S, PACKED), H:newItem(S, PACKED)
+    table.insert(sc._inv._items, p1)
+    table.insert(sc._inv._items, p2)
+    H.net:post(S, C, "invadd", { iid = p2._id, ft = PACKED })
+    sc:setWornItem(BACK, p1)                                 -- (envoyé à tous : SyncClothing)
+    H:run(0.5)
+    H:check(back(lc) == PACKED, "C n'a pas reçu son parachute plié")
+    H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
+    H:run(0.6)
+    t0 = H.now
+    local jDamage = #H.fallDamage
+    lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == true and lc._z < 20 and back(sc) == OPEN and back(lc) == OPEN end, 8),
+        "C : pas d'ouverture du 1er parachute", H:context())
+    sc:setWornItem(BACK, p2)                                 -- C enfile le 2e (l'action du jeu se termine sur le serveur)
+    local closedC, closedS, reopened = false, false, false
+    H:runUntil(function()
+        if lc._vars.KP_Canopy == false then closedC = true end
+        local cc = KSv.canopies[5]
+        if cc and cc.landed then closedS = true end
+        if closedC and lc._vars.KP_Canopy == true then reopened = true end
+        return reopened
+    end, 5)
+    H:check(closedC and closedS, string.format("voile pas fermée sous un parachute plié (chez C %s, serveur %s)", tostring(closedC), tostring(closedS)), H:context())
+    H:check(reopened, "le 2e parachute de C ne s'est pas ouvert", H:context())
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == false end, 25), "C ne s'est pas posé", H:context())
+    H:run(4)
+    local invS = Game.invTypes(sc)
+    H:check(#H.fallDamage == jDamage, "dégâts de chute de C : " .. U.dump(H.fallDamage))
+    H:check(back(sc) == nil and not has(invS, PACKED), "serveur : un parachute de C est resté plié (saut gratuit) : " .. U.dump(invS))
+    H:check(has(invS, OPEN), "serveur : la 1re voile (ouverte, à replier) n'est plus dans l'inventaire de C : " .. U.dump(invS))
+    ok("j", "(inventaire de C sur le serveur : " .. table.concat(invS, ", ") .. ")")
+
+    -- ------------------------------------------------------------ k. longue descente, silence
+    step("k", "descente longue et 11 s sans « pos » de C (contre la façade de la tour) : le serveur protège sa copie jusqu'au bout et la voile reprend (revue 0.1.0 § 11)")
+    H:check(KSv.maxDescentMs() >= (31 + 1) / 0.25 * 1000, string.format("plus longue descente prévue par le serveur : %d ms (32 étages à 0,25 étage/s = 128 000 ms)", KSv.maxDescentMs()))
+    local p3 = H:newItem(S, PACKED)
+    table.insert(sc._inv._items, p3)
+    sc:setWornItem(BACK, p3)
+    H:run(0.5)
+    H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
+    H:run(0.6)
+    local kDamage, st0 = #H.fallDamage, { silenced = KSv.stats.silenced, resumed = KSv.stats.resumed }
+    lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == true and back(lc) == OPEN end, 8), "C : pas d'ouverture", H:context())
+    lc._walk = nil
+    -- vers le sud (arrière + gauche) : contre la façade nord de la tour, là où le serveur a des cases (sa copie y tomberait)
+    H:hold(C, Game.KEYMAP.Backward, true)
+    H:hold(C, Game.KEYMAP.Left, true)
+    H:runUntil(function() return lc._z < 22 end, 5)
+    H.net.cut = { from = "C", cmd = "pos", untilT = H.now + 11000 }
+    -- vitesse de chute de la copie du serveur de C, tic par tic, tant que C est sous la voile : sans
+    -- protection, elle monte de 0,08 étage/s par tic (dégâts au sol si elle arrive à 2,236 avant le « land »)
+    local kWatch, kMax = true, 0
+    table.insert(H.serverProbes, function(p)
+        local scc = p.players[5]
+        if kWatch and scc and lc._vars.KP_Canopy == true and (scc._maxTick or 0) > kMax then kMax = scc._maxTick end
+    end)
+    local minY, maxY = 1e9, -1e9
+    local landedK = H:runUntil(function()
+        if lc._y < minY then minY = lc._y end
+        if lc._y > maxY then maxY = lc._y end
+        return lc._vars.KP_Canopy == false
+    end, 30)
+    kWatch = false
+    H:hold(C, Game.KEYMAP.Backward, false)
+    H:hold(C, Game.KEYMAP.Left, false)
+    H.net.cut = nil
+    H:check(landedK, "C ne s'est pas posé", H:context())
+    H:run(4)
+    H:check(minY > 1945 and maxY < 1946, string.format("C n'est pas resté contre la façade nord de la tour (y de %.2f à %.2f)", minY, maxY))
+    H:check(KSv.stats.silenced > st0.silenced, "le serveur n'a pas vu le silence de 10 s (le banc ne coupe rien ?)")
+    H:check(#H.fallDamage == kDamage, "dégâts de chute de C après un silence : " .. U.dump(H.fallDamage))
+    H:check(kMax < 0.2, string.format("copie du serveur de C plus protégée après le silence : sa vitesse de chute est montée à %.2f étage/s", kMax))
+    H:check(KSv.stats.resumed > st0.resumed, "la voile de C n'a pas repris sur le serveur après le silence")
+    ok("k", string.format("(voile cachée puis reprise ; chute max de la copie du serveur %.2f étage/s ; aucun dégât)", kMax))
 
     -- ------------------------------------------------------------ bilan
     for _, v in ipairs(H.violations) do H:fail("appel interdit ou anti-triche : " .. v.proc .. " : " .. v.msg) end

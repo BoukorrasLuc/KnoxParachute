@@ -165,21 +165,21 @@ SC[#SC + 1] = { "c", "pilotage : touches de déplacement à 2,5 cases/s au plus,
     H:run(1.5)
     local glide = U.dist2(x0, y0, lp._x, lp._y) / 1.5
     H:check(glide > 0.5 and glide < 0.9, string.format("glissade sans touche : %.2f case/s (attendu ≈ 0,8)", glide))
-    -- touche « droite » (D) : vers la droite de l'écran = nord-est du monde (x+, y-)
-    H:hold(proc, Game.KEYMAP.Right, true)
+    -- touche « gauche » (Q / A) : vers la gauche de l'écran = sud-ouest du monde (x-, y+), loin de la façade
+    -- (le personnage est tombé juste à côté d'elle : le jeu arrête sa marche au bord des cases du parking)
+    H:hold(proc, Game.KEYMAP.Left, true)
     local t0 = H.now
     x0, y0 = lp._x, lp._y
     H:run(3)
-    H:hold(proc, Game.KEYMAP.Right, false)
+    H:hold(proc, Game.KEYMAP.Left, false)
     local dx, dy = lp._x - x0, lp._y - y0
-    local along = (dx - dy) / math.sqrt(2)
-    H:check(along > 4.5, string.format("avancé de %.2f cases vers la droite de l'écran en 3 s (attendu > 4,5)", along))
+    local along = (dy - dx) / math.sqrt(2)
+    H:check(along > 4.5, string.format("avancé de %.2f cases vers la gauche de l'écran en 3 s (attendu > 4,5)", along))
     local maxSp = 0
     for _, s in ipairs(lp._speedLog) do if s.t > t0 and s.v > maxSp then maxSp = s.v end end
-    H:check(maxSp <= 2.5 + 1e-6, string.format("vitesse horizontale %.3f case/s (2,5 au plus)", maxSp))
-    H:check((lp._dx - lp._dy) / math.sqrt(2) > 0.95, string.format("regard %.2f,%.2f : pas dans le sens de la glissade", lp._dx, lp._dy))
-    H:check(proc.stats.moveUnmodded > 100, "déplacement sans moveUnmodded (les murs ne compteraient pas)")
-    print(string.format("   | glissade %.2f case/s ; 3 s à droite : %.2f cases, vitesse max %.2f", glide, along, maxSp))
+    H:check(maxSp > 2.3 and maxSp <= 2.5 + 1e-6, string.format("vitesse horizontale %.3f case/s (2,5 au plus, atteinte)", maxSp))
+    H:check((lp._dy - lp._dx) / math.sqrt(2) > 0.95, string.format("regard %.2f,%.2f : pas dans le sens de la glissade", lp._dx, lp._dy))
+    print(string.format("   | glissade %.2f case/s ; 3 s à gauche : %.2f cases, vitesse max %.2f", glide, along, maxSp))
 end }
 
 SC[#SC + 1] = { "d", "mur : glisser vers la façade du parking ne la traverse pas", function(o)
@@ -195,13 +195,60 @@ SC[#SC + 1] = { "d", "mur : glisser vers la façade du parking ne la traverse pa
         return lp._vars.KP_Canopy == false
     end, 20)
     H:check(maxX < 12615, string.format("x max %.2f : le parachutiste est entré dans le parking (façade à x = 12615)", maxX))
-    H:check(proc.stats.collisions > 10, "aucune collision avec la façade")
+    local walls = proc.env.KnoxParachute.Client.stats.walls or 0
+    H:check(maxX > 12614.9 and walls > 10, string.format("x max %.2f, %d arrêts contre un mur : la façade n'a pas arrêté la glissade", maxX, walls))
     H:check(#lp._damage == 0, "dégâts de chute")
-    print(string.format("   | x max %.2f (façade à 12615), %d collisions", maxX, proc.stats.collisions))
+    print(string.format("   | x max %.3f (façade à 12615), %d images arrêtées contre le mur", maxX, walls))
+end }
+
+SC[#SC + 1] = { "d2", "mur à la limite d'un morceau de carte (une seule des deux cases existe) : la façade de la tour arrête aussi", function(o)
+    -- façade ouest de la tour à x = 12560, début d'un morceau de carte : à l'étage du parachutiste, la case
+    -- dehors (x = 12559) n'existe pas, celle de la tour oui ; le mur est sur son bord ouest
+    local H, proc, lp = newSP(o, { x = 12555.5, y = 1948.5, z = 18, worn = { [BACK] = OPEN } })
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 2), "voile pas rouverte")
+    H:hold(proc, Game.KEYMAP.Right, true)
+    H:hold(proc, Game.KEYMAP.Backward, true)             -- est (x+)
+    local maxX = 0
+    H:runUntil(function()
+        if lp._x > maxX then maxX = lp._x end
+        return lp._vars.KP_Canopy == false
+    end, 20)
+    H:check(maxX < 12560, string.format("x max %.2f : le parachutiste est entré dans la tour (façade à x = 12560)", maxX))
+    H:check(maxX > 12559.9, string.format("x max %.2f : n'est pas allé jusqu'à la façade", maxX))
+    H:check(#lp._damage == 0, "dégâts")
+    print(string.format("   | x max %.3f (façade à 12560, case dehors absente à son étage)", maxX))
+end }
+
+SC[#SC + 1] = { "d3", "pas de mur invisible en l'air : glisser au-dessus d'une maison plus basse et s'y poser (revue 0.1.0 § 1)", function(o)
+    -- Départ en l'air à l'ouest de la maison (toit à l'étage 2), touches vers l'est. Le jeu (moveUnmodded) teste
+    -- la case qui existe SOUS le parachutiste : la rue (étage 0), puis l'anneau de cases autour de la maison
+    -- (étage 2) : 2 étages d'écart → collision, arrêt dans le vide. Le mod teste à sa hauteur : il passe.
+    local H, proc, lp = newSP(o, { x = 12652.5, y = 1994.5, z = 8, worn = { [BACK] = OPEN } })
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 2), "voile pas rouverte")
+    H:hold(proc, Game.KEYMAP.Right, true)
+    H:hold(proc, Game.KEYMAP.Backward, true)
+    H:runUntil(function() return lp._vars.KP_Canopy == false end, 20)
+    H:check(lp._x > 12660, string.format("arrêté en x = %.2f, avant la maison (x 12660 à 12668) : mur invisible dans le ciel", lp._x))
+    H:check(math.abs(lp._z - 2) < 0.001, string.format("posé à z = %.3f (toit de la maison à l'étage 2)", lp._z))
+    H:check(#lp._damage == 0, "dégâts")
+    print(string.format("   | posé sur le toit en %.1f,%.1f z = %.0f", lp._x, lp._y, lp._z))
+end }
+
+SC[#SC + 1] = { "d4", "touches de secours (Options > Touches) : les flèches pilotent aussi", function(o)
+    local H, proc, lp = newSP(o, { x = 12590.5, y = 1975.5, z = 7, worn = { [BACK] = OPEN } })
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 2), "voile pas rouverte")
+    H:run(0.5)
+    local x0, y0 = lp._x, lp._y
+    H:hold(proc, Game.ALTKEYMAP.Forward, true)           -- flèche haut = avant = nord-ouest (x-, y-)
+    H:run(2.5)
+    H:hold(proc, Game.ALTKEYMAP.Forward, false)
+    local along = (-(lp._x - x0) - (lp._y - y0)) / math.sqrt(2)
+    H:check(along > 3.5, string.format("flèche haut : %.2f cases vers le haut de l'écran en 2,5 s (attendu > 3,5)", along))
+    print(string.format("   | flèche haut : %.2f cases en 2,5 s", along))
 end }
 
 SC[#SC + 1] = { "e", "trop bas : saut d'un abri d'un étage, pas d'ouverture (ni seule ni à la touche), chute normale du jeu", function(o)
-    local H, proc, lp = newSP(o, { x = 12641.5, y = 2002.5, z = 1, worn = { [BACK] = PACKED } })
+    local H, proc, lp = newSP(o, { x = 12642.5, y = 2002.5, z = 1, worn = { [BACK] = PACKED } })
     lp._walk = { x = 12637.5, y = 2002.5, speed = 3 }
     local pressed = false
     H:runUntil(function()
@@ -237,6 +284,48 @@ SC[#SC + 1] = { "f", "ouverture à la touche K (option « ouverture automatique 
     print(string.format("   | ouverte à la touche après %d ms de chute libre", openAt - leftAt))
 end }
 
+SC[#SC + 1] = { "f2", "touche K gardée enfoncée pendant la chute : la voile s'ouvre à l'appui, pas au relâchement (revue 0.1.0 § 7)", function(o)
+    local H, proc, lp = newSP({ root = o.root, sandbox = { KnoxParachute = { AutoOpen = false, DescentSpeed = 1.0, LootMultiplier = 1.0 } } })
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    local leftAt, downAt, openAt
+    H:runUntil(function()
+        if not leftAt and lp._z < ROOF.z - 0.01 then leftAt = H.now end
+        if leftAt and not downAt and H.now - leftAt > 650 then H:hold(proc, 37, true); downAt = H.now end
+        if not openAt and lp._vars.KP_Canopy == true then openAt = H.now end
+        return openAt ~= nil or (downAt and H.now - downAt > 1500)
+    end, 10)
+    H:check(downAt, "la touche n'a pas été enfoncée")
+    H:check(openAt and openAt - downAt <= 100, "K gardée enfoncée : la voile ne s'ouvre pas (ouverture au relâchement ?)", H:context())
+    H:runUntil(function() return lp._vars.KP_Canopy == false end, 20)
+    H:hold(proc, 37, false)
+    H:run(0.5)
+    H:check(#lp._damage == 0 and back(lp) == nil and has(Game.invTypes(lp), USED), "atterrissage : dégâts ou objet pas changé")
+    print(string.format("   | ouverte %d ms après l'appui (touche encore enfoncée)", openAt - downAt))
+end }
+
+SC[#SC + 1] = { "f3", "touche K : aucun message au sol ni sans parachute ; « pas de parachute » seulement pendant une chute (revue 0.1.0 § 8)", function(o)
+    -- au sol, avec le parachute plié
+    local H, proc, lp = newSP(o)
+    H:run(0.5)
+    H:press(proc, 37); H:run(0.3)
+    H:check(#proc.halos == 0, "message au sol avec le parachute : " .. U.dump(proc.halos))
+    -- au sol, sans parachute
+    local H2, proc2, lp2 = newSP(o, { x = 12600.5, y = 1985.5, z = 0 })
+    H2:run(0.5)
+    H2:press(proc2, 37); H2:run(0.3)
+    H2:check(#proc2.halos == 0, "message au sol sans parachute : " .. U.dump(proc2.halos))
+    -- en tombant, sans parachute : là, le message aide
+    local H3, proc3, lp3 = newSP(o, { x = ROOF.x, y = ROOF.y, z = ROOF.z })
+    lp3._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    local pressed = false
+    H3:runUntil(function()
+        if not pressed and lp3._lfs > 3 then H3:press(proc3, 37); pressed = true end
+        return pressed and lp3._z <= 0.001
+    end, 6)
+    H3:check(pressed, "pas de chute")
+    H3:check(halo(proc3, "IGUI_KP_NoParachute") == 1, "pas de message « il faut un parachute » en tombant sans parachute : " .. U.dump(proc3.halos))
+end }
+
 SC[#SC + 1] = { "g", "mort en l'air : la voile se ferme sans erreur", function(o)
     local H, proc, lp = newSP(o)
     lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
@@ -257,6 +346,32 @@ SC[#SC + 1] = { "g2", "parachute retiré du dos en plein vol : la voile dispara�
     H:run(1.5)
     H:check(lp._vars.KP_Canopy == false and not lp._block, "la voile est restée ouverte sans parachute sur le dos")
     H:check(lp._fallingEntered and lp._fallingEntered >= 1, "pas de chute après avoir retiré le parachute")
+end }
+
+SC[#SC + 1] = { "g3", "un 2e parachute plié enfilé en plein vol : la voile se ferme, le 2e s'ouvre et sert (revue 0.1.0 § 6)", function(o)
+    local H, proc, lp = newSP(o, { x = 12563.5, y = 1948.5, z = 26, worn = { [BACK] = PACKED }, inv = { PACKED } })
+    lp._walk = { x = 12563.5, y = 1943.5, speed = 3 }       -- du toit de la tour, vers le nord
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 20 and back(lp) == OPEN end, 10), "pas d'ouverture", H:context())
+    -- le joueur enfile le parachute plié de son inventaire (même emplacement : la voile ouverte retourne
+    -- dans l'inventaire, comme le jeu)
+    local second
+    for _, it in ipairs(lp._inv._items) do if it._ft == PACKED then second = it end end
+    lp._worn[BACK] = second
+    local closed, reopened = false, false
+    H:runUntil(function()
+        if not closed and lp._vars.KP_Canopy == false then closed = true end
+        if closed and lp._vars.KP_Canopy == true then reopened = true end
+        return reopened
+    end, 5)
+    H:check(closed, "la voile est restée ouverte sous un parachute plié", H:context())
+    H:check(reopened, "le 2e parachute ne s'est pas ouvert", H:context())
+    H:runUntil(function() return lp._vars.KP_Canopy == false end, 30)
+    H:run(0.5)
+    local inv = Game.invTypes(lp)
+    H:check(#lp._damage == 0, "dégâts")
+    H:check(back(lp) == nil and not has(inv, PACKED), "un parachute est resté plié (saut gratuit) : " .. U.dump(inv))
+    H:check(has(inv, USED) and has(inv, OPEN), "attendu : la 1re voile (ouverte, à replier) et le 2e (à replier) : " .. U.dump(inv))
+    print("   | inventaire après l'atterrissage : " .. table.concat(inv, ", "))
 end }
 
 SC[#SC + 1] = { "h", "sauvegarde et rechargement en l'air : la voile se rouvre, atterrissage en douceur", function(o)
@@ -292,6 +407,26 @@ SC[#SC + 1] = { "j", "toit : atterrissage en douceur sur le toit plat d'une mais
     H:runUntil(function() return lp._vars.KP_Canopy == false end, 15)
     H:check(math.abs(lp._z - 2) < 0.001, string.format("posé à z = %.3f (toit à 2)", lp._z))
     H:check(#lp._damage == 0, "dégâts")
+end }
+
+SC[#SC + 1] = { "j2", "ouverture trop basse + image très longue : le jeu pose le personnage avec SA chute (pose rendue avant, revue 0.1.0 § 9)", function(o)
+    local H, proc, lp = newSP({ root = o.root, sandbox = { KnoxParachute = { AutoOpen = false, DescentSpeed = 1.0, LootMultiplier = 1.0 } } },
+        { x = 12590.5, y = 1975.5, z = 2.75, worn = { [BACK] = PACKED }, lfs = 7 })
+    H:press(proc, 37)
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 0.2), "pas d'ouverture à la touche", H:context())
+    proc.hitch = { every = 0, len = 900 }                    -- la prochaine image dure 0,9 s
+    H:run(0.05)
+    proc.hitch = nil
+    H:runUntil(function() return lp._z <= 0.001 end, 3)
+    H:run(0.5)
+    local hard
+    for _, l in ipairs(lp._falls) do if l.v >= Game.FALL then hard = l end end
+    H:check(hard, "pas d'atterrissage dur (le scénario ne fait pas ce qu'il doit) : " .. U.dump(lp._falls))
+    H:check(hard.pose ~= true and not hard.laf, string.format(
+        "atterrissage dur à %.2f étage/s avec la pose du mod (KP_Canopy %s, bLandAnimFinished %s) : pas d'animation de chute du jeu",
+        hard.v, tostring(hard.pose), tostring(hard.laf)))
+    H:check(halo(proc, "IGUI_KP_Landed") == 0, "« atterrissage réussi » après une chute dure")
+    print(string.format("   | chute dure à %.2f étage/s : pose rendue au jeu avant", hard.v))
 end }
 
 SC[#SC + 1] = { "k", "option « vitesse de descente » : 0,5 et 1,25, toujours sans dégâts", function(o)
@@ -393,6 +528,18 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
     need(backpacks == 15, "15 sacs à dos acceptés (trouvé " .. backpacks .. ")")
     need(repack and repack.keys.SkillRequired == "Tailoring:2", "repliage : Couture 2")
     need(repack and #inputsOf(repack) == 1 and inputsOf(repack)[1]:match("ParachuteUsed"), "repliage : seulement la voile en vrac (aucun matériau)")
+    -- repliage : l'action du jeu pour remballer une tente (PutInBag), sans pièce de métal en main (revue 0.1.0 § 10)
+    need(repack and repack.keys.timedAction == "PutInBag", "repliage : timedAction = PutInBag (trouvé " .. tostring(repack and repack.keys.timedAction) .. ")")
+    local ta = S.GAME .. "/media/scripts/generated/timedactions.txt"
+    if U.exists(ta) then
+        local src = U.readFile(ta)
+        for _, r in pairs(recipes) do
+            local name = r.keys.timedAction
+            local body = name and src:match("timedAction%s+" .. name .. "%s*(%b{})")
+            need(body, "action « " .. tostring(name) .. " » absente de timedactions.txt du jeu")
+            if body and r == repack then need(not body:match("Metal"), "repliage : l'action " .. name .. " met une pièce de métal en main") end
+        end
+    end
     -- voile 3D : un modèle et un objet caché par image, fichiers présents
     local env = { KnoxParachute = nil }
     local chunk = loadfile(o.root .. "/shared/KnoxParachute/KP_CanopyData.lua", "t", env)

@@ -12,7 +12,10 @@
        time = 600 : 60 secondes affichées (ISCraftRecipeInfoBox : time / 10).
     2. Replier le parachute (Couture 2, partout : InHandCraft) : la voile en vrac (ou une voile ouverte
        qu'on ne porte pas, par exemple ramassée sur un corps) redevient un parachute plié. Aucun matériau
-       perdu. MakeSheetSlingBag = gestes « fabriquer » avec un bruit de tissu (timedactions.txt).
+       perdu. PutInBag = l'action du jeu pour remballer une tente ou un sac de couchage (recettes PackTent
+       et PackSleepingBag, recipes_sleepingbags_and_tents.txt) : on fourre la toile dans un sac ouvert (accessoire
+       CraftingSack_OPEN, bruit CraftPackUnpack, timedactions.txt). En 0.1.0 : MakeSheetSlingBag, qui met une
+       pièce de métal dans la main (prop2 = Base.CraftingMetalPart ; « Making » aussi).
 */
 module KnoxParachute
 {
@@ -45,7 +48,7 @@ module KnoxParachute
 
     craftRecipe KP_RepackParachute
     {
-        timedAction = MakeSheetSlingBag,
+        timedAction = PutInBag,
         time = 300,
         Tags = InHandCraft,
         category = Tailoring,

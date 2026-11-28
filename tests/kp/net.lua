@@ -1,4 +1,5 @@
--- (Copié du banc multijoueur de Dragon Bloodline, tests/mp/, même auteur ; inchangé sauf cette ligne.)
+-- (Copié du banc multijoueur de Dragon Bloodline, tests/mp/, même auteur ; inchangé sauf cette ligne et la
+-- coupure des commandes d'un joueur, Net.cut, ajoutée pour Knox Parachute 0.1.1.)
 -- Faux réseau du banc multijoueur (règles : docs/recherche/05_mp_reseau.md, R1 §2).
 --
 -- Chaque processus a une boîte de réception. Un paquet part avec un délai (latence + gigue au hasard) et n'est
@@ -90,6 +91,12 @@ function Net:clientCommand(fromProc, player, module, cmd, args)
     local e = newEntry(self, "C>S", fromProc, server, module, cmd)
     local copy, dropped, bytes = U.netCopy(args)
     e.args, e.dropped, e.bytes = copy, dropped, bytes + 2 + #tostring(module) + 2 + #tostring(cmd) + 5
+    -- coupure voulue par un scénario : { from = nom du processus, cmd = commande, untilT = heure de fin }
+    local cut = self.cut
+    if cut and cut.from == fromProc.name and cut.cmd == cmd and nowMs(self) < cut.untilT then
+        e.status = "perdu (coupure du banc)"
+        return
+    end
     -- limite de paquets par seconde côté client (PacketsCache.isLimitExceeded, R1 §2.3)
     local times = fromProc.ccTimes
     local now = nowMs(self)

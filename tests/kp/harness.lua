@@ -318,8 +318,10 @@ function H:teleport(proc, x, y, z)
     end
 end
 
-function H:press(proc, key) proc.pressed = proc.pressed or {}; table.insert(proc.pressed, key) end
-function H:hold(proc, key, on) proc.keys[key] = on and true or nil end
+-- Une frappe : la touche enfoncée pendant une image (OnKeyStartPressed), relâchée à la suivante (OnKeyPressed).
+function H:press(proc, key) proc.keys[key] = true; proc.taps[key] = true end
+-- Touche gardée enfoncée (on = true) ou relâchée (on = false).
+function H:hold(proc, key, on) proc.keys[key] = on and true or nil; proc.taps[key] = nil end
 
 -- Contexte d'un échec : journaux des processus, derniers messages.
 function H:context()

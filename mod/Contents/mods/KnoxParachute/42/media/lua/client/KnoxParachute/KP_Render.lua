@@ -145,16 +145,24 @@ local function warmup(player, square)
     return warm.done
 end
 
--- Case qui éclaire la voile : celle du parachutiste, sinon le sol sous lui (jamais nil pour Render3DItem).
+-- Case qui éclaire la voile (Render3DItem prend la lumière de la case qu'on lui donne, WorldItemModelDrawer) :
+-- le SOL sous la voile, c'est-à-dire la première case pleine en descendant (le sol de la rue, un toit), comme
+-- Dragon Bloodline (DBL_Render.lua, vérifié en jeu). Pas la première case qui existe : en multijoueur,
+-- chaque joueur crée des cases vides en l'air autour des parachutistes qu'il voit (KP_View.lua), sans sol ni
+-- éclairage du jeu calculé ; la voile risquait d'y être dessinée sombre, voire noire (revue de la 0.1.0, § 5).
+-- À défaut : la case de l'étage 0, puis la case du joueur qui regarde (jamais nil pour Render3DItem).
 local function lightSquare(e)
     local cell = getCell()
     if not cell then return nil end
     local fx, fy = math.floor(e.x), math.floor(e.y)
-    for z = math.floor(e.z), 0, -1 do
+    for z = math.min(KP.MAX_Z, math.floor(e.z)), 0, -1 do
         local sq = cell:getGridSquare(fx, fy, z)
-        if sq then return sq end
+        if sq and sq:TreatAsSolidFloor() then return sq end
     end
-    return nil
+    local ground = cell:getGridSquare(fx, fy, 0)
+    if ground then return ground end
+    local me = getSpecificPlayer(0)
+    return me and me:getCurrentSquare() or nil
 end
 
 -- Events.RenderOpaqueObjectsInWorld (playerIndex, x, y, z, case) : une fois par image, dans le dessin du monde.

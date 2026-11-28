@@ -13,10 +13,16 @@
 -- tout dernier moment : quand les pieds sont à quelques centimètres du sol, on les pose dessus (vitesse
 -- 0), si bien que le jeu « atterrit » à vitesse nulle, quelle que soit la cadence d'images.
 --
--- Pilotage : les touches de déplacement du jeu (lues avec isKeyDown) font glisser le personnage
--- (player:moveUnmodded, qui respecte les murs : pas de passe-muraille) ; ses déplacements normaux sont
--- bloqués (setBlockMovement(true), sinon il « marcherait en l'air »). Sans touche, la voile avance
--- doucement droit devant (comme un vrai parachute). Le personnage regarde dans le sens de la glissade.
+-- Pilotage : les touches de déplacement du jeu (lues avec isKeyDown, touche principale et touche de
+-- secours) font glisser le personnage ; ses déplacements normaux sont bloqués (setBlockMovement(true),
+-- sinon il « marcherait en l'air »). Sans touche, la voile avance doucement droit devant (comme un vrai
+-- parachute). Le personnage regarde dans le sens de la glissade.
+-- Le mod le déplace lui-même (setX / setY) et teste lui-même les murs À SA HAUTEUR (Client.slide). Le
+-- déplacement du jeu (moveUnmodded) ne convient pas en l'air : le jeu teste les murs de la case qui
+-- existe SOUS le personnage (le sol, ou un toit plus bas : IsoMovingObject.setCurrentSquareFromPosition
+-- descend jusqu'à la première case qui existe), et il bloque tout pas qui change cette case de plus d'un
+-- étage (IsoGridSquare.testCollideAdjacent : |dz| > 1). Sous la voile, cela faisait des murs invisibles
+-- dans le ciel (clôture du rez-de-chaussée, bord d'un toit plus bas, bord de l'eau). Revue de la 0.1.0, § 1.
 --
 -- Pose : la variable d'animation KP_Canopy = vrai fait jouer les nœuds du mod (media/AnimSets/player/*/
 -- KP_Canopy*.xml : bras levés tenant les commandes, à la place de la chute ou de l'attente).
@@ -42,6 +48,11 @@ local COLLAPSE_MS = 480         -- après l'atterrissage, la voile retombe (imag
 local WATER_H = 4.0             -- à moins de 4 étages du sol, on évite d'atterrir dans l'eau
 local WATER_R = 8               -- ... en cherchant la terre à moins de 8 cases
 local MP_LAND_RETRY_MS = 3000   -- multijoueur : « land » renvoyé au plus toutes les 3 s si l'objet ne change pas
+local SWAP_WAIT_MS = 5000       -- multijoueur : la voile ouverte doit être sur le dos 5 s au plus après l'ouverture
+local REFUSED_KEY_MS = 3000     -- après un refus du serveur : la touche n'ouvre de nouveau qu'après 3 s
+local CLOSE_H = 0.3             -- pilotage : à moins de 0,3 étage au-dessus d'un étage, ses murs comptent aussi
+local RAIL_H = 0.45             -- une rambarde (environ 1 m) arrête le parachutiste à moins de 0,45 étage au-dessus de son sol
+local WALL_GAP = 0.02           -- arrêté par un mur : on s'arrête à 2 cm de lui
 
 -- Touche d'ouverture (Options > Mods > Knox Parachute). K est libre dans le jeu 42.22 (keyBinding.lua :
 -- aucune action du jeu n'utilise K).
@@ -57,6 +68,7 @@ Client.rejoinUntil = nil
 Client.createdAt = nil
 Client.checkAt = 0
 Client.landSentAt = -1e12
+Client.refused = nil            -- { at } : le serveur a refusé l'ouverture (plus d'ouverture automatique avant le sol)
 Client.stats = { frames = 0, maxV = 0, maxImpactRisk = 0, minH = 99 }
 
 local function now() return getTimestampMs() end
@@ -118,7 +130,10 @@ function Client.open(player, how, h)
         KP.playAt("KP_Open", x, y, z)
         HaloTextHelper.addGoodText(player, getText("IGUI_KP_Opened"))
     end
-    KP.toServer("open", { q = Client.q, x = x, y = y, z = z, v = vc, r = (how == "resume") or nil })
+    -- f = vitesse de chute au moment d'ouvrir : le serveur, dont la copie du joueur est en retard (et à
+    -- l'étage entier), en déduit de combien d'étages elle peut être au-dessus de nous (KP_Server.lua, plausible)
+    KP.toServer("open", { q = Client.q, x = x, y = y, z = z, v = vc, f = player:getLastFallSpeed(),
+                          r = (how == "resume") or nil })
     KP.log(string.format("canopy open (%s) at %.1f,%.1f z=%.2f, %.2f levels above the floor, fall speed %.2f, descent %.2f lv/s",
         how, x, y, z, h or player:getHeightAboveFloor(), player:getLastFallSpeed(), vc))
 end
@@ -142,7 +157,8 @@ function Client.land(player, why)
     local x, y, z = player:getX(), player:getY(), player:getZ()
     Client.collapse = { x = x, y = y, z = z, hx = c.hx, hy = c.hy, at = now() }
     KP.playAt("KP_Land", x, y, z)
-    HaloTextHelper.addGoodText(player, getText("IGUI_KP_Landed"))
+    -- (atterrissage dur pendant l'ouverture : la chute du jeu, pas de « réussi »)
+    if why ~= "hard" then HaloTextHelper.addGoodText(player, getText("IGUI_KP_Landed")) end
     Client.landSentAt = now()
     KP.toServer("land", { q = c.q, x = x, y = y, z = z })
     KP.log(string.format("landed (%s) at %.1f,%.1f z=%.2f after %.1f s, max fall speed under canopy %.2f (game threshold 1.871)",
@@ -158,14 +174,22 @@ function Client.abort(player, why, tell)
 end
 
 -- ---------------------------------------------------------------- pilotage
+-- Une touche de déplacement du jeu est-elle enfoncée ? Sa touche principale ou sa touche de secours
+-- (Options > Touches : deux touches par action ; Core.getAltKey, 0 = aucune).
+local function moveKeyDown(core, name)
+    if isKeyDown(core:getKey(name)) then return true end
+    local alt = core:getAltKey(name)
+    return alt ~= nil and alt ~= 0 and isKeyDown(alt)
+end
+
 -- Touches de déplacement du jeu → direction dans le monde (avant = haut de l'écran = nord-ouest).
 local function steerInput()
     local core = getCore()
     local ix, iy = 0, 0
-    if isKeyDown(core:getKey("Forward")) then ix, iy = ix - 1, iy - 1 end
-    if isKeyDown(core:getKey("Backward")) then ix, iy = ix + 1, iy + 1 end
-    if isKeyDown(core:getKey("Left")) then ix, iy = ix - 1, iy + 1 end
-    if isKeyDown(core:getKey("Right")) then ix, iy = ix + 1, iy - 1 end
+    if moveKeyDown(core, "Forward") then ix, iy = ix - 1, iy - 1 end
+    if moveKeyDown(core, "Backward") then ix, iy = ix + 1, iy + 1 end
+    if moveKeyDown(core, "Left") then ix, iy = ix - 1, iy + 1 end
+    if moveKeyDown(core, "Right") then ix, iy = ix + 1, iy - 1 end
     local l = math.sqrt(ix * ix + iy * iy)
     if l < 0.01 then return nil end
     return ix / l, iy / l
@@ -196,6 +220,91 @@ local function landAway(x, y, fz)
     return best
 end
 
+-- ---------------------------------------------------------------- murs à la hauteur du parachutiste
+-- Un mur entre la case (x0, y0) et sa voisine (x1, y1), à l'étage z ? (Voisines par un côté : un pas
+-- en x OU en y.) Les deux cases existent : le jeu répond (IsoGridSquare.isBlockedTo : mur, fenêtre
+-- fermée, porte fermée, sur l'un ou l'autre bord). Une seule existe (une façade à la limite d'un morceau
+-- de carte : le jeu ne crée en hauteur que les cases qui ont quelque chose, et leurs voisines du même
+-- morceau, IsoCell.PlaceLot) : les murs du jeu sont posés sur le bord nord ou ouest d'une case
+-- (getWall(true) = nord, getWall(false) = ouest), on regarde le bon bord de celle qui existe. Aucune des
+-- deux : de l'air, rien ne bloque.
+local function wallBetween(cell, x0, y0, x1, y1, z, rail)
+    local a = cell:getGridSquare(x0, y0, z)
+    local b = cell:getGridSquare(x1, y1, z)
+    if a and b then
+        if a:isBlockedTo(b) then return true end
+        -- une rambarde (ou une clôture) n'arrête que s'il est juste au-dessus du sol de cet étage
+        return rail and a:isHoppableTo(b)
+    end
+    if a then
+        if x1 < x0 then return a:getWall(false) ~= nil end         -- vers l'ouest : bord ouest de a
+        if y1 < y0 then return a:getWall(true) ~= nil end          -- vers le nord : bord nord de a
+        return false
+    end
+    if b then
+        if x1 > x0 then return b:getWall(false) ~= nil end         -- vers l'est : bord ouest de b
+        if y1 > y0 then return b:getWall(true) ~= nil end          -- vers le sud : bord nord de b
+    end
+    return false
+end
+
+-- Peut-on passer de la case (x0, y0) à sa voisine (x1, y1) à la hauteur z (en étages, décimale) ?
+-- On teste l'étage où sont ses pieds (floor(z)) ; s'il est à moins de CLOSE_H au-dessus de cet étage et
+-- que la case d'arrivée n'y a pas de sol (il va descendre dans l'étage du dessous), aussi l'étage du
+-- dessous : sinon il passerait au-dessus d'un mur pour se retrouver derrière lui un instant plus tard.
+local function canPass(cell, x0, y0, x1, y1, z)
+    local zi = math.floor(z)
+    local above = z - zi
+    if wallBetween(cell, x0, y0, x1, y1, zi, above < RAIL_H) then return false end
+    if above < CLOSE_H and zi >= 1 then
+        local dest = cell:getGridSquare(x1, y1, zi)
+        if not (dest and dest:TreatAsSolidFloor()) and wallBetween(cell, x0, y0, x1, y1, zi - 1, false) then
+            return false
+        end
+    end
+    return true
+end
+
+-- Glissade d'un pas (dx, dy) en cases : le mod déplace lui-même le personnage (setX / setY), une
+-- direction après l'autre (on glisse le long d'un mur). Pourquoi setX marche : le jeu note l'ancienne
+-- position (setLastX) APRÈS OnPlayerUpdate (IsoGameCharacter.updateInternal@504), et quand son propre
+-- test de collision (fait sur les cases du sol, voir l'en-tête) refuse un pas, il ramène le personnage
+-- à cette « ancienne » position (IsoMovingObject.postupdate@736-746 : setNextX(getLastX())), c'est-à-dire
+-- là où on l'a mis. Renvoie bx, by : vrai si un mur a arrêté le pas en x (en y).
+-- Le pas est petit (2,5 cases/s au plus : 0,25 case pour l'image la plus longue comptée) : une case au plus.
+function Client.slide(player, dx, dy)
+    local cell = getCell()
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    local bx, by = false, false
+    local nx = x + dx
+    local fx, fnx = math.floor(x), math.floor(nx)
+    if fnx ~= fx then
+        if canPass(cell, fx, math.floor(y), fnx, math.floor(y), z) then
+            player:setX(nx)
+        else
+            bx = true
+            -- arrêté contre le mur, à WALL_GAP de lui
+            player:setX(dx > 0 and (fx + 1 - WALL_GAP) or (fx + WALL_GAP))
+        end
+    elseif dx ~= 0 then
+        player:setX(nx)
+    end
+    x = player:getX()
+    local ny = y + dy
+    local fy, fny = math.floor(y), math.floor(ny)
+    if fny ~= fy then
+        if canPass(cell, math.floor(x), fy, math.floor(x), fny, z) then
+            player:setY(ny)
+        else
+            by = true
+            player:setY(dy > 0 and (fy + 1 - WALL_GAP) or (fy + WALL_GAP))
+        end
+    elseif dy ~= 0 then
+        player:setY(ny)
+    end
+    return bx, by
+end
+
 -- ---------------------------------------------------------------- à chaque image, AVANT la chute du jeu
 function Client.control(player)
     local c = Client.c
@@ -223,9 +332,25 @@ function Client.control(player)
     end
     player:setLastFallSpeed(v)
     player:setFallTime(v / KP.G)
-    -- 2) atterrissage : les pieds à quelques centimètres du sol → posés dessus, vitesse nulle
     local h = player:getHeightAboveFloor()
     if h < Client.stats.minH then Client.stats.minH = h end
+    -- 1 bis) ouverture trop basse (ou image très longue) : le jeu va poser le personnage DANS CETTE IMAGE
+    -- avec une vraie chute (même calcul que IsoGameCharacter.updateFalling : impact = v + g·dt·(h/dz)).
+    -- On lui rend la pose tout de suite, avant sa chute : sinon le nœud d'animation du mod dans l'état
+    -- « falling » a déjà mis bLandAnimFinished à vrai, et l'état passe tout droit à « idle »
+    -- (actiongroups/player/falling/to_idle.xml) : personnage debout, blessé, sans l'animation de chute ni
+    -- la mise à genoux du jeu. On efface bLandAnimFinished comme le jeu en entrant dans la chute
+    -- (PlayerFallingState.enter). Revue de la 0.1.0, § 9.
+    if c.phase == "opening" and not c.hard then
+        local dz = v * dt + 0.5 * KP.G * dt * dt
+        if dz >= h and v + KP.G * dt * (h / math.max(dz, 1e-6)) >= KP.FALL_SPEED then
+            c.hard = true
+            lockPose(player, false)
+            player:clearVariable("bLandAnimFinished")
+            KP.log(string.format("hard landing during the opening (%.2f levels above the floor, fall speed %.2f): pose handed back to the game", h, v))
+        end
+    end
+    -- 2) atterrissage : les pieds à quelques centimètres du sol → posés dessus, vitesse nulle
     -- le jeu va la faire descendre de v·dt + ½·g·dt² au plus : avec 1,5 fois plus de marge, c'est toujours
     -- nous qui posons les pieds, jamais sa propre chute (son « atterrissage » se fait alors à vitesse nulle)
     local step = (v * dt + 0.5 * KP.G * dt * dt) * 1.5
@@ -268,8 +393,14 @@ function Client.control(player)
     local sp = math.sqrt(c.vx * c.vx + c.vy * c.vy)
     if sp > KP.STEER_SPEED then c.vx, c.vy, sp = c.vx / sp * KP.STEER_SPEED, c.vy / sp * KP.STEER_SPEED, KP.STEER_SPEED end
     if sp > 0.3 then c.hx, c.hy = c.vx / sp, c.vy / sp end
-    if sp > 0.001 then player:moveUnmodded(c.vx * sdt, c.vy * sdt) end
-    player:setTargetAndCurrentDirection(c.hx, c.hy)
+    if sp > 0.001 then
+        local bx, by = Client.slide(player, c.vx * sdt, c.vy * sdt)
+        -- contre un mur, la voile s'arrête dans ce sens (elle repartira avec la touche ou la glissade)
+        if bx then c.vx = 0 end
+        if by then c.vy = 0 end
+        if bx or by then Client.stats.walls = (Client.stats.walls or 0) + 1 end
+    end
+    if not c.hard then player:setTargetAndCurrentDirection(c.hx, c.hy) end
     Client.stats.frames = Client.stats.frames + 1
 end
 
@@ -283,6 +414,13 @@ local function onPlayerUpdate(player)
     end
     if Client.rejoinUntil then
         Client.rejoinStep(player)
+        return
+    end
+    -- après un refus du serveur : plus d'ouverture automatique jusqu'au sol (voir Client.handle)
+    if Client.refused then
+        if player:getLastFallSpeed() < 0.5 and not player:isbFalling() and player:getHeightAboveFloor() < 0.05 then
+            Client.refused = nil
+        end
         return
     end
     if KP.sandbox("AutoOpen", true) and (player:isbFalling() or player:getLastFallSpeed() >= KP.FALL_SPEED)
@@ -360,18 +498,28 @@ local function onTick()
         end
         if now() >= c.checkAt then
             c.checkAt = now() + CHECK_MS
-            -- le parachute retiré du dos en l'air (l'inventaire reste utilisable) : plus de voile, on tombe.
-            -- (Plié ou ouvert : en multijoueur, l'échange plié → ouvert arrive du serveur un peu après.)
-            if KP.backType(player) == nil then
+            -- La voile ouverte doit rester sur le dos. Retirée en l'air (l'inventaire reste utilisable), ou
+            -- remplacée par un AUTRE parachute plié qu'on enfile (la voile ouverte retourne alors dans
+            -- l'inventaire) : plus de voile, on tombe ; le parachute plié enfilé s'ouvrira à son tour (et
+            -- servira), comme un parachute de secours. Sans cette règle, la descente continuait sous un
+            -- parachute plié qui restait plié à l'atterrissage (revue de la 0.1.0, § 6). Le serveur fait la
+            -- même règle de son côté (KP_Server.lua, H.pos).
+            -- En multijoueur, juste après l'ouverture, le dos porte encore le parachute plié : l'échange
+            -- plié → ouvert arrive du serveur un peu après. Tant que la voile ouverte n'a pas été vue sur le
+            -- dos, le plié est normal (SWAP_WAIT_MS au plus).
+            local back = KP.backType(player)
+            if back == KP.ITEM_OPEN then
+                c.sawOpen = true
+                c.missing = 0
+            elseif back == nil or c.sawOpen or now() - c.t0 > SWAP_WAIT_MS then
                 c.missing = (c.missing or 0) + 1
                 if c.missing >= 2 then
-                    Client.abort(player, "parachute taken off in the air", true)
+                    Client.abort(player, back == nil and "parachute taken off in the air"
+                        or "open canopy no longer worn (" .. tostring(back) .. ")", true)
                     return
                 end
-            else
-                c.missing = 0
             end
-            lockPose(player, true)              -- le jeu peut les remettre à zéro (changement d'état)
+            if not c.hard then lockPose(player, true) end   -- le jeu peut les remettre à zéro (changement d'état)
             KP.logEvery("descent", 1000, string.format("under canopy: z=%.2f, %.2f above floor, fall speed %.2f, glide %.2f tiles/s, phase %s",
                 z, player:getHeightAboveFloor(), player:getLastFallSpeed(), math.sqrt(c.vx * c.vx + c.vy * c.vy), c.phase))
         end
@@ -385,17 +533,26 @@ local function onTick()
 end
 
 -- ---------------------------------------------------------------- touche, messages du serveur, mort
-local function onKeyPressed(key)
+-- Événement OnKeyStartPressed : au moment où la touche s'enfonce (GameKeyboard.update@388-420 : touche
+-- enfoncée à cette image et pas à la précédente), comme les actions du jeu (barre d'objets ISHotbar,
+-- menus radiaux). OnKeyPressed, lui, part quand la touche est RELÂCHÉE (GameKeyboard.update@108-221) :
+-- un joueur qui gardait K enfoncé n'ouvrait rien (revue de la 0.1.0, § 7).
+local function onKeyStartPressed(key)
     if key == nil or key == 0 or not Client.keyOpen or key ~= Client.keyOpen:getValue() then return end
     local player = getSpecificPlayer(0)
     if not player or player:isDead() or Client.c then return end
+    -- Pas de message quand le joueur ne tombe pas : K peut servir à autre chose (un autre mod), et au sol
+    -- le message n'apprend rien (revue de la 0.1.0, § 8).
+    local v = player:getLastFallSpeed()
+    if v < 0.5 and not player:isbFalling() then return end
+    if Client.refused and now() - Client.refused.at < REFUSED_KEY_MS then return end
     local ok, why, h = Client.canOpen(player, true)
     if ok then
         Client.open(player, "key", h)
     elseif why then
         HaloTextHelper.addBadText(player, getText(why))
         KP.log(string.format("open key refused: %s (%.2f levels above the floor, fall speed %.2f)",
-            why, player:getHeightAboveFloor(), player:getLastFallSpeed()))
+            why, player:getHeightAboveFloor(), v))
     end
 end
 
@@ -405,7 +562,14 @@ function Client.handle(cmd, args)
     if cmd == "res" then
         local player = getSpecificPlayer(0)
         if args.c == "open" and Client.c and (args.q == nil or args.q == Client.c.q) and player then
+            -- Refus du serveur (parachute pas vu sur le dos de sa copie, ouverture trop rapprochée, position
+            -- invraisemblable) : la voile se ferme UNE fois, proprement. Sans plus : à l'image suivante le
+            -- parachute plié est toujours sur le dos, l'ouverture automatique repartait, nouveau son,
+            -- nouveau refus… à chaque aller-retour jusqu'au sol (revue de la 0.1.0, § 4). Donc : plus
+            -- d'ouverture automatique avant d'être revenu au sol, et la touche K de nouveau acceptée
+            -- seulement REFUSED_KEY_MS plus tard.
             Client.abort(player, "refused by the server", false)
+            Client.refused = { at = now() }
             HaloTextHelper.addBadText(player, getText(args.w or "IGUI_KP_Refused"))
         end
     elseif cmd == "canopy" then
@@ -422,6 +586,7 @@ local function onCreatePlayer(playerIndex, player)
     if playerIndex ~= 0 then return end
     Client.createdAt = now()
     Client.c = nil
+    Client.refused = nil
     -- (la pose et le blocage sont remis à zéro : une sauvegarde peut les avoir gardés)
     lockPose(player, false)
     KP.log(string.format("player created at z=%.2f, worn on the back: %s (mode %s, mod %s)",
@@ -431,7 +596,7 @@ end
 
 Events.OnPlayerUpdate.Add(onPlayerUpdate)
 Events.OnTick.Add(onTick)
-Events.OnKeyPressed.Add(onKeyPressed)
+Events.OnKeyStartPressed.Add(onKeyStartPressed)
 Events.OnCreatePlayer.Add(onCreatePlayer)
 Events.OnPlayerDeath.Add(function(player)
     if not isMine(player) then return end

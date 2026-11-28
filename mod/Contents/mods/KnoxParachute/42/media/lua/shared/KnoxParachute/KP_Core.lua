@@ -19,7 +19,7 @@ require "KnoxParachute/KP_CanopyData"
 KnoxParachute = KnoxParachute or {}
 local KP = KnoxParachute
 
-KP.VERSION = "0.1.0"
+KP.VERSION = "0.1.1"
 KP.NET = "KnoxParachute"        -- nom de « module » de nos messages réseau
 KP.MODDATA = "KnoxParachute"
 
@@ -43,6 +43,7 @@ KP.STEER_SPEED = 2.5            -- pilotage : 2,5 cases par seconde au plus à l
 KP.GLIDE = 0.8                  -- sans touche, la voile avance doucement (0,8 case par seconde)
 KP.STEER_ACCEL = 2.5            -- accélération horizontale (cases par seconde²)
 KP.NEAR = 120                   -- le serveur prévient les joueurs à moins de 120 cases d'un parachutiste
+KP.MAX_Z = 31                   -- étage le plus haut du jeu (IsoMovingObject.setZ borne z à 31, recherche 01 § 1.1)
 
 -- Où tourne ce code ?
 --   "sp"     : solo (tout sur la machine du joueur) ;

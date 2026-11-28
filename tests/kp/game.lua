@@ -11,6 +11,11 @@
 --   Ordre d'une image (§ 1.1) : OnPlayerUpdate → updateFalling → déplacement (postupdate) → OnTick → dessin.
 --   getHeightAboveFloor (§ 1.2) : 1 sans case courante ; sinon descend jusqu'au premier sol plein.
 --   Case courante du joueur local : la première case qui existe en dessous (setCurrentSquareFromPosition).
+--   Déplacement de l'image (postupdate / DoCollide, 42.22, revue de la 0.1.0 § 1) : le jeu compare la case
+--   courante (descendue) de départ et celle d'arrivée ; |dz| > 1 → collision (testCollideAdjacent@33-66) ;
+--   sinon la règle de la case de départ (collideMatrix, CalculateCollide) : étage différent → collision,
+--   mur sur le bord commun, case d'eau → collision, voisine sans sol dont la case du dessous n'existe pas
+--   → collision ; une collision ramène à la position notée par setLastX (après OnPlayerUpdate).
 -- Le reste (copies des autres joueurs, cases retirées, objets portés envoyés par le serveur, sons locaux ou
 -- relayés) suit les règles du skill pz-mod-docs (references/multijoueur.md) et les recherches de Dragon
 -- Bloodline, comme son banc tests/mp.
@@ -224,7 +229,8 @@ end
 -- IsoGameCharacter.DoLand → handleLandingImpact (recherche 01 § 1.3, § 3.1).
 function Game.doLand(p, v)
     local proc = p._proc
-    table.insert(p._falls, { t = proc.H.now, v = v, z = p._z, kind = p._kind })
+    table.insert(p._falls, { t = proc.H.now, v = v, z = p._z, kind = p._kind, pose = p._vars.KP_Canopy,
+                             laf = p._vars.bLandAnimFinished })
     if v < FALL then return end
     p._impact = v
     if proc.isClient then return end                      -- un client ne calcule jamais ses dégâts
@@ -238,6 +244,7 @@ end
 function Game.fallState(p)
     if p._bFalling and p._state ~= "falling" then
         p._state = "falling"
+        p._vars.bLandAnimFinished = nil                                         -- PlayerFallingState.enter : clearVariable
         p._fallingEntered = (p._fallingEntered or 0) + 1
         if p:getHeightAboveFloor() > 1.5 then p._voice = "DeathFall" end        -- PlayerFallingState.enter
     elseif not p._bFalling and p._state == "falling" then
@@ -249,16 +256,62 @@ function Game.fallState(p)
     end
 end
 
--- Déplacement de l'image (nx, ny) appliqué, avec les murs (IsoMovingObject.postupdate / DoCollide).
+-- Première case qui existe en (x, y), à l'étage floor(z) ou en dessous (setCurrentSquareFromPosition@15-58).
+local function descend(cell, x, y, z)
+    local fx, fy = floor(x), floor(y)
+    for lz = floor(z), 0, -1 do
+        local sq = cell:getGridSquare(fx, fy, lz)
+        if sq then return sq end
+    end
+    return nil
+end
+Game.descend = descend
+
+-- Le pas de la case a à la case b (cases descendues) est-il refusé par le jeu ? (testCollideAdjacent,
+-- CalculateCollide : voir l'en-tête ; pas d'escaliers, de portes ni de fenêtres dans le banc)
+local function gameCollide(world, cell, a, b)
+    local dx, dy, dz = b._x - a._x, b._y - a._y, b._z - a._z
+    if math.abs(dx) > 1 or math.abs(dy) > 1 or math.abs(dz) > 1 then return true end        -- testCollideAdjacent@33-66
+    if a._kind == "water" or b._kind == "water" then return true end                        -- CalculateCollide@16-57
+    if dz ~= 0 then return true end                                                         -- CalculateCollide@3105-3176
+    if dx ~= 0 and dy ~= 0 then
+        -- en diagonale : par l'une ou l'autre case voisine
+        return world:wallBetween(a._x, a._y, b._x, a._y, a._z) and world:wallBetween(a._x, a._y, a._x, b._y, a._z)
+    end
+    if world:wallBetween(a._x, a._y, b._x, b._y, a._z) then return true end
+    if b._z > 0 and not b:TreatAsSolidFloor() and cell:getGridSquare(b._x, b._y, b._z - 1) == nil then
+        return true                                                                         -- CalculateCollide@3033-3104
+    end
+    return false
+end
+
+-- Déplacement de l'image (nx, ny) appliqué avec les collisions du jeu (IsoMovingObject.postupdate /
+-- DoCollide), une direction après l'autre (le jeu refait DoCollide pour glisser le long d'un mur).
 function Game.postupdate(p)
     local proc = p._proc
-    local zi = floor(p._z)
-    local fx, fy = floor(p._x), floor(p._y)
+    local cell, world = proc.cell, proc.H.world
     local nx, ny = p._nx, p._ny
-    if proc.H.world:blocked(proc, fx, fy, floor(nx), fy, zi) then nx = p._x; proc.stats.collisions = proc.stats.collisions + 1 end
-    if proc.H.world:blocked(proc, floor(nx), fy, floor(nx), floor(ny), zi) then ny = p._y; proc.stats.collisions = proc.stats.collisions + 1 end
+    -- au plus une case par image (postupdate@221-295 : pas ramené à une longueur de 1)
+    local mdx, mdy = nx - p._x, ny - p._y
+    local ml = math.sqrt(mdx * mdx + mdy * mdy)
+    if ml > 1 then nx, ny = p._x + mdx / ml, p._y + mdy / ml end
+    local last = p._curSq or descend(cell, p._x, p._y, p._z)        -- postupdate@180-185 : last = current
+    if last then
+        local cur = descend(cell, nx, p._y, p._z)
+        if cur and cur ~= last and gameCollide(world, cell, last, cur) then
+            nx = p._lx                                              -- postupdate@736-746 : setNextX(getLastX())
+            proc.stats.collisions = proc.stats.collisions + 1
+        end
+        local last2 = descend(cell, nx, p._y, p._z) or last
+        local cur2 = descend(cell, nx, ny, p._z)
+        if cur2 and cur2 ~= last2 and gameCollide(world, cell, last2, cur2) then
+            ny = p._ly                                              -- postupdate@709-719 : setNextY(getLastY())
+            proc.stats.collisions = proc.stats.collisions + 1
+        end
+    end
     p._x, p._y = nx, ny
     p._nx, p._ny = nx, ny
+    p._curSq = descend(cell, nx, ny, p._z)                          -- findCurrentGridSquare
 end
 
 -- ---------------------------------------------------------------- sons
@@ -313,6 +366,13 @@ Game.KEYMAP = KEYMAP
 function Core.m:getKey(n)
     if not KEYMAP[n] then error("getKey : nom de touche inconnu " .. tostring(n), 2) end
     return KEYMAP[n]
+end
+-- touche de secours de chaque action (Options > Touches) : les flèches dans le banc (0 = aucune)
+local ALTKEYMAP = { Forward = 200, Backward = 208, Left = 203, Right = 205 }
+Game.ALTKEYMAP = ALTKEYMAP
+function Core.m:getAltKey(n)
+    if not KEYMAP[n] then error("getAltKey : nom de touche inconnu " .. tostring(n), 2) end
+    return ALTKEYMAP[n] or 0
 end
 function Core.m:isOption3DGroundItem() return self._proc.opt3D end
 function Core.m:getScreenWidth() return 1920 end
@@ -420,6 +480,7 @@ function Game.newProcess(H, name, kind, opts)
     p.handlers, p.inbox, p.ccTimes, p.players = {}, {}, {}, {}
     p.connected = true
     p.modData, p.keys, p.emitters = {}, {}, {}
+    p.lastKeys, p.taps = {}, {}
     p.sandbox = U.deepcopy(H.sandbox)
     p.opt3D = opts.opt3D ~= false
     p.frame = { t = 0, calls3D = {}, draws2D = {} }
@@ -556,9 +617,19 @@ function Process:tick()
         return
     end
     self:receive()
-    for _, k in ipairs(self.pressed or {}) do self:fire("OnKeyPressed", k) end
-    self.pressed = {}
+    -- touches (GameKeyboard.update, 42.22) : OnKeyStartPressed quand une touche s'enfonce (enfoncée à cette
+    -- image, pas à la précédente), OnKeyPressed quand elle est RELÂCHÉE ; une frappe (H:press) dure une image
+    local down = {}
+    for k in pairs(self.keys) do down[k] = true end
+    local starts, releases = {}, {}
+    for k in pairs(down) do if not self.lastKeys[k] then table.insert(starts, k) end end
+    for k in pairs(self.lastKeys) do if not down[k] then table.insert(releases, k) end end
+    table.sort(starts); table.sort(releases)
+    for _, k in ipairs(starts) do self:fire("OnKeyStartPressed", k) end
+    for _, k in ipairs(releases) do self:fire("OnKeyPressed", k) end
+    self.lastKeys = down
     local lp = self.localPlayer
+    local x0, y0 = lp and lp._x, lp and lp._y
     if lp and not lp._dead then
         lp._nx, lp._ny = lp._x, lp._y                         -- preupdate
         self:fire("OnPlayerUpdate", lp)
@@ -570,10 +641,12 @@ function Process:tick()
             if d <= step then lp._nx, lp._ny = w.x, w.y; lp._walk = nil
             elseif d > 1e-6 then lp._nx, lp._ny = lp._x + dx / d * step, lp._y + dy / d * step; lp._dx, lp._dy = dx / d, dy / d end
         end
-        local x0, y0 = lp._x, lp._y
+        lp._lx, lp._ly, lp._lz = lp._x, lp._y, lp._z         -- IsoGameCharacter.updateInternal@499-525 (après OnPlayerUpdate)
         Game.updateFalling(lp, dt, false)
         Game.fallState(lp)
         Game.postupdate(lp)
+        -- animation : le nœud du mod dans l'état « falling » (KP_CanopyFall.xml) pose bLandAnimFinished au début
+        if lp._state == "falling" and lp._vars.KP_Canopy == true then lp._vars.bLandAnimFinished = true end
         if dt > 0 then table.insert(lp._speedLog, { t = now, v = U.dist2(x0, y0, lp._x, lp._y) / dt }) end
         if self.isClient and now >= self.nextPosAt then         -- position envoyée toutes les 200 ms, z entier
             self.nextPosAt = now + 200
@@ -587,6 +660,8 @@ function Process:tick()
     end
     self:fire("OnTick", self.tickCount)
     self:render()
+    for k in pairs(self.taps) do self.keys[k] = nil end
+    self.taps = {}
 end
 
 -- Paquets reçus (multijoueur).
@@ -883,7 +958,7 @@ function Game.install(proc)
         elseif type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then bad = "Render3DItem : position"
         elseif type(rot) ~= "number" or rot < 0 or rot >= 360 then bad = "Render3DItem : angle " .. tostring(rot) end
         if bad then proc:anomaly(bad) end
-        table.insert(proc.frame.calls3D, { ft = item._ft, x = x, y = y, z = z, rot = rot })
+        table.insert(proc.frame.calls3D, { ft = item._ft, x = x, y = y, z = z, rot = rot, sqKind = sq._kind, sqZ = sq._z })
     end
 end
 
