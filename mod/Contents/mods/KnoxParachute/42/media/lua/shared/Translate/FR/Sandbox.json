@@ -1,0 +1,9 @@
+{
+    "Sandbox_KnoxParachute": "Knox Parachute",
+    "Sandbox_KnoxParachute_AutoOpen": "Ouverture automatique",
+    "Sandbox_KnoxParachute_AutoOpen_tooltip": "Le parachute s'ouvre tout seul dès que son porteur tombe avec au moins 2 étages de vide sous lui. Décoché : il faut appuyer sur la touche d'ouverture pendant la chute (Options > Mods > Knox Parachute).",
+    "Sandbox_KnoxParachute_DescentSpeed": "Vitesse de descente",
+    "Sandbox_KnoxParachute_DescentSpeed_tooltip": "Multiplie la vitesse de descente sous la voile. 1 = 1,3 étage par seconde (environ 7 secondes depuis le toit d'un immeuble de 10 étages). Le mod la limite toujours pour que l'atterrissage reste sans dégâts.",
+    "Sandbox_KnoxParachute_LootMultiplier": "Multiplicateur de butin du parachute",
+    "Sandbox_KnoxParachute_LootMultiplier_tooltip": "Multiplie la chance de trouver un parachute plié dans les surplus et les dépôts de l'armée. 0 = jamais (il faut le coudre), 1 = normal."
+}

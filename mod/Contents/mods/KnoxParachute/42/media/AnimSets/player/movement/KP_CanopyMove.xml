@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Knox Parachute : le personnage suspendu sous la voile, bras levés tenant les commandes. Anim du jeu Bob_EmoteSurrender (emote « mains en l'air », boucle stable : bras levés, jambes droites, vérifié dans media/anims_X/Bob/Bob_EmoteSurrender.x). Ne joue que si la variable KP_Canopy est vraie (posée par lua/client/KnoxParachute, sur chaque client pour chaque parachutiste) : priorité 10, au-dessus des nœuds du jeu ; pas d'os de déplacement (m_DeferredBoneName vide) : l'animation ne déplace pas le personnage, c'est le Lua qui le fait glisser. Mains vides affichées (objets tenus cachés). État « movement » (au cas où le jeu y passerait pendant la glissade). -->
+<animNode>
+	<m_Name>KP_CanopyMove</m_Name>
+	<m_ConditionPriority>10</m_ConditionPriority>
+	<m_AnimName>Bob_EmoteSurrender</m_AnimName>
+	<m_DeferredBoneName></m_DeferredBoneName>
+	<m_BlendTime>0.25</m_BlendTime>
+	<m_BlendOutTime>0.20</m_BlendOutTime>
+	<m_SpeedScale>0.60</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="8d1c7d9c-12e4-4ae3-97f8-2bbb5bd1a756">
+		<m_Name>KP_Canopy</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="8b72311e-e7f3-494f-8e92-595546886bd4">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandL</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="368b1674-4201-41f0-9428-10c820684349">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandR</m_ParameterValue>
+	</m_Events>
+</animNode>

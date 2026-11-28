@@ -1,0 +1,5 @@
+{
+    "Tooltip_KP_Parachute": "Worn on your back, instead of a backpack.<br>Jump off a roof: the canopy opens by itself when you fall with at least 2 floors of air below you (sandbox option), or with the key set in Options > Mods > Knox Parachute.<br>Under the canopy: movement keys to steer. Soft landing.",
+    "Tooltip_KP_ParachuteDeployed": "Canopy open. Once on the ground, take it off and repack it (Tailoring 2).",
+    "Tooltip_KP_ParachuteUsed": "The canopy is a mess. Repack it to use it again: right-click > Repack the parachute (Tailoring 2, 30 seconds)."
+}

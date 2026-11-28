@@ -1,0 +1,64 @@
+/*
+    Knox Parachute : les recettes (catégorie Couture). Syntaxe vérifiée dans les recettes du jeu 42.22.2
+    (SewCrudeLeatherBackpack, recipes_tailoring_leatherAndHide.txt) et dans les mods de l'utilisateur
+    testés en jeu (Retro Ray Gun, Plasma Saber). Recherche : docs/recherche/02_objet_recette_voile.md, § 1.
+
+    1. Coudre un parachute (Couture 4, sur une table ou un plan de travail : AnySurfaceCraft) :
+       - un sac à dos VIDE et NON PORTÉ parmi les 15 sacs à bretelles du jeu (aucun tag ne les regroupe :
+         la liste est écrite en entier ; flags[IsEmpty;IsNotWorn] comme le jeu pour un sac consommé) ;
+       - 4 draps (la voile), 4 cordes (les suspentes : corde ou corde de draps), 10 utilisations de fil
+         (une bobine en a 20), 2 utilisations de ruban adhésif (un rouleau en a 4) ;
+       - une aiguille et des ciseaux (ou un couteau tranchant), gardés (mode:keep), qui s'usent un peu.
+       time = 600 : 60 secondes affichées (ISCraftRecipeInfoBox : time / 10).
+    2. Replier le parachute (Couture 2, partout : InHandCraft) : la voile en vrac (ou une voile ouverte
+       qu'on ne porte pas, par exemple ramassée sur un corps) redevient un parachute plié. Aucun matériau
+       perdu. MakeSheetSlingBag = gestes « fabriquer » avec un bruit de tissu (timedactions.txt).
+*/
+module KnoxParachute
+{
+    imports { Base }
+
+    craftRecipe KP_SewParachute
+    {
+        timedAction = SewingCloth,
+        time = 600,
+        Tags = AnySurfaceCraft,
+        category = Tailoring,
+        SkillRequired = Tailoring:4,
+        xpAward = Tailoring:40,
+        AllowBatchCraft = false,
+        inputs
+        {
+            item 1 tags[base:scissors;base:sharpknife] mode:keep flags[IsNotDull;MayDegradeLight],
+            item 1 tags[base:sewingneedle] mode:keep flags[MayDegradeLight],
+            item 1 [Base.Bag_Schoolbag;Base.Bag_Schoolbag_Kids;Base.Bag_Schoolbag_Medical;Base.Bag_Schoolbag_Patches;Base.Bag_Schoolbag_Travel;Base.Bag_NormalHikingBag;Base.Bag_HikingBag_Travel;Base.Bag_BigHikingBag;Base.Bag_BigHikingBag_Travel;Base.Bag_SurvivorBag;Base.Bag_ALICEpack;Base.Bag_ALICEpack_Army;Base.Bag_ALICEpack_DesertCamo;Base.Bag_CrudeLeatherBag;Base.Bag_CrudeTarpBag] flags[IsEmpty;IsNotWorn],
+            item 4 tags[base:sheet],
+            item 4 tags[base:rope],
+            item 10 tags[base:thread],
+            item 2 [Base.DuctTape],
+        }
+        outputs
+        {
+            item 1 KnoxParachute.Parachute,
+        }
+    }
+
+    craftRecipe KP_RepackParachute
+    {
+        timedAction = MakeSheetSlingBag,
+        time = 300,
+        Tags = InHandCraft,
+        category = Tailoring,
+        SkillRequired = Tailoring:2,
+        xpAward = Tailoring:5,
+        AllowBatchCraft = false,
+        inputs
+        {
+            item 1 [KnoxParachute.ParachuteUsed;KnoxParachute.ParachuteDeployed] flags[IsNotWorn],
+        }
+        outputs
+        {
+            item 1 KnoxParachute.Parachute,
+        }
+    }
+}

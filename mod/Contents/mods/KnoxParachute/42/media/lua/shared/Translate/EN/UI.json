@@ -1,0 +1,5 @@
+{
+    "UI_KP_ModOptions": "Knox Parachute",
+    "UI_KP_KeyOpen": "Parachute: open the canopy",
+    "UI_KP_KeyOpen_tooltip": "While falling with a packed parachute on your back: opens the canopy (at least 1.5 floors of air below you). With automatic opening (sandbox option) it opens by itself at 2 floors."
+}

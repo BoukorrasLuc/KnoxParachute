@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Knox Parachute : le personnage suspendu sous la voile, bras levés tenant les commandes. Anim du jeu Bob_EmoteSurrender (emote « mains en l'air », boucle stable : bras levés, jambes droites, vérifié dans media/anims_X/Bob/Bob_EmoteSurrender.x). Ne joue que si la variable KP_Canopy est vraie (posée par lua/client/KnoxParachute, sur chaque client pour chaque parachutiste) : priorité 10, au-dessus des nœuds du jeu ; pas d'os de déplacement (m_DeferredBoneName vide) : l'animation ne déplace pas le personnage, c'est le Lua qui le fait glisser. Mains vides affichées (objets tenus cachés). État « falling » : pendant l'ouverture, le jeu est encore en chute ; ce nœud pose bLandAnimFinished = true dès le début, si bien que l'état « falling » rend la main à « idle » dès que la chute du jeu s'arrête (actiongroups/player/falling/to_idle.xml : bFalling faux ET bLandAnimFinished vrai), sans animation d'atterrissage. -->
+<animNode>
+	<m_Name>KP_CanopyFall</m_Name>
+	<m_ConditionPriority>10</m_ConditionPriority>
+	<m_AnimName>Bob_EmoteSurrender</m_AnimName>
+	<m_DeferredBoneName></m_DeferredBoneName>
+	<m_BlendTime>0.25</m_BlendTime>
+	<m_BlendOutTime>0.20</m_BlendOutTime>
+	<m_SpeedScale>0.60</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="42365afb-0af7-4bdd-93a9-eebf0ff12437">
+		<m_Name>KP_Canopy</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="086451cc-a572-4973-ae81-5c7a57d13ba6">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandL</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="7d0aa55a-237a-449e-9707-3778514f587c">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandR</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="dba2f88c-4b2d-4955-95c4-d110a5fe7e16">
+		<m_EventName>SetVariable</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>bLandAnimFinished=true</m_ParameterValue>
+	</m_Events>
+</animNode>

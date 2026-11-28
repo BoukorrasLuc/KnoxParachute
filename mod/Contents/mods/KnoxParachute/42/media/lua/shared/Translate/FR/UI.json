@@ -1,0 +1,5 @@
+{
+    "UI_KP_ModOptions": "Knox Parachute",
+    "UI_KP_KeyOpen": "Parachute : ouvrir la voile",
+    "UI_KP_KeyOpen_tooltip": "Pendant une chute, avec un parachute plié sur le dos : ouvre la voile (au moins 1,5 étage de vide sous toi). Avec l'ouverture automatique (option de partie), elle s'ouvre seule à 2 étages."
+}

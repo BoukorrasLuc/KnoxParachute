@@ -1,0 +1,9 @@
+{
+    "Sandbox_KnoxParachute": "Knox Parachute",
+    "Sandbox_KnoxParachute_AutoOpen": "Automatic opening",
+    "Sandbox_KnoxParachute_AutoOpen_tooltip": "The parachute opens by itself as soon as its wearer falls with at least 2 floors of air below. Unchecked: press the open key while falling (Options > Mods > Knox Parachute).",
+    "Sandbox_KnoxParachute_DescentSpeed": "Descent speed",
+    "Sandbox_KnoxParachute_DescentSpeed_tooltip": "Multiplies the descent speed under the canopy. 1 = 1.3 floors per second (about 7 seconds from the roof of a 10-floor building). The mod always caps it so that landing stays harmless.",
+    "Sandbox_KnoxParachute_LootMultiplier": "Parachute loot multiplier",
+    "Sandbox_KnoxParachute_LootMultiplier_tooltip": "Multiplies the chance of finding a packed parachute in army surplus stores and army storage. 0 = never (sew one), 1 = normal."
+}

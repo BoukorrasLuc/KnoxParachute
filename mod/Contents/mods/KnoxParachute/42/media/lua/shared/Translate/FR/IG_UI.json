@@ -1,0 +1,9 @@
+{
+    "IGUI_KP_Opened": "Voile ouverte !",
+    "IGUI_KP_TooLow": "Trop bas pour ouvrir le parachute",
+    "IGUI_KP_NotFalling": "Le parachute s'ouvre pendant une chute",
+    "IGUI_KP_NoParachute": "Il faut un parachute plié sur le dos",
+    "IGUI_KP_Landed": "Atterrissage réussi. Replie le parachute (Couture 2).",
+    "IGUI_KP_Refused": "Le parachute ne s'est pas ouvert",
+    "IGUI_KP_PutDown": "Reposé au sol en douceur"
+}

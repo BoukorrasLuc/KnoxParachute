@@ -1,0 +1,71 @@
+/*
+    Knox Parachute : les trois états du parachute (docs/recherche/02_objet_recette_voile.md, § 2).
+
+    Un objet ne peut pas changer de « forme » pour les autres joueurs en multijoueur (le jeu leur envoie
+    le TYPE de l'objet porté, pas ses données de mod : SyncClothingPacket, jeu 42.22.2). On fait donc
+    comme le jeu pour le parapluie ouvert / fermé : trois objets, que le serveur échange
+    (lua/shared/KnoxParachute/KP_Core.lua, KP.swapWorn, d'après ISClothingExtraAction:complete).
+
+    1. Parachute (plié)      : se porte au dos, comme un sac à dos (même emplacement : on ne peut pas
+                               porter les deux). C'est un VÊTEMENT (base:clothing) et non un sac : rien à
+                               vider quand il change d'état. Il s'ouvre en tombant (lua/client/KnoxParachute).
+    2. ParachuteDeployed     : porté pendant la descente, voile ouverte (la voile est dessinée à part par
+                               client/KnoxParachute/KP_Render.lua). Jamais dans le butin.
+    3. ParachuteUsed         : après l'atterrissage, voile en vrac dans l'inventaire (objet normal, il ne se
+                               porte pas) : la recette « Replier le parachute » le rend utilisable.
+
+    Apparence : le sac ALICE du jeu, par son nom (ClothingItem = Bag_ALICEpack : maillage et texture du
+    jeu ; WorldStaticModel = ALICE_Pack_Ground, cherché dans le module Base). Rien de copié.
+    Poids : 6 (porté : x 0,3 = 1,8, defines.lua EquippedOrWornEncumbranceMultiplier) ; en vrac : 7.
+    Icônes : media/textures/Item_KP_*.png (make_assets.py).
+*/
+module KnoxParachute
+{
+    imports { Base }
+
+    item Parachute
+    {
+        DisplayCategory = Accessory,
+        ItemType = base:clothing,
+        Weight = 6.0,
+        Icon = KP_Parachute,
+        BodyLocation = base:back,
+        BloodLocation = Bag,
+        CanHaveHoles = false,
+        ClothingItem = Bag_ALICEpack,
+        WorldStaticModel = ALICE_Pack_Ground,
+        ReplaceInPrimaryHand = Bag_ALICEpack_RHand holdingbagright,
+        ReplaceInSecondHand = Bag_ALICEpack_LHand holdingbagleft,
+        RunSpeedModifier = 0.95,
+        DiscomfortModifier = 0.2,
+        Tooltip = Tooltip_KP_Parachute,
+    }
+
+    item ParachuteDeployed
+    {
+        DisplayCategory = Accessory,
+        ItemType = base:clothing,
+        Weight = 6.0,
+        Icon = KP_ParachuteDeployed,
+        BodyLocation = base:back,
+        BloodLocation = Bag,
+        CanHaveHoles = false,
+        ClothingItem = Bag_ALICEpack,
+        WorldStaticModel = ALICE_Pack_Ground,
+        ReplaceInPrimaryHand = Bag_ALICEpack_RHand holdingbagright,
+        ReplaceInSecondHand = Bag_ALICEpack_LHand holdingbagleft,
+        RunSpeedModifier = 0.9,
+        DiscomfortModifier = 0.4,
+        Tooltip = Tooltip_KP_ParachuteDeployed,
+    }
+
+    item ParachuteUsed
+    {
+        DisplayCategory = Accessory,
+        ItemType = base:normal,
+        Weight = 7.0,
+        Icon = KP_ParachuteUsed,
+        WorldStaticModel = ALICE_Pack_Ground,
+        Tooltip = Tooltip_KP_ParachuteUsed,
+    }
+}

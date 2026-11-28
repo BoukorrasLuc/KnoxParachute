@@ -1,0 +1,174 @@
+/*
+    Knox Parachute : la voile ouverte en 3D (fichier généré par make_canopy.py, ne pas modifier à la main).
+    Une image = un modèle immobile (.glb) + un objet caché qui le porte (WorldStaticModel) : le Lua
+    (client/KnoxParachute/KP_Render.lua) crée ces objets avec instanceItem et les dessine avec
+    Render3DItem au-dessus de chaque parachutiste. Aucune table de butin ne les cite : ils
+    n'apparaissent jamais dans le monde ; Hidden = true les retire aussi de la liste d'objets du
+    mode debug (Item.DoParam lit « Hidden », jeu 42.22.2).
+    1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale
+    multiplie scale par 2/3 (méthode vérifiée en jeu par Dragon Bloodline 0.2.1).
+*/
+module KnoxParachute
+{
+    model KP_Canopy_o0
+    {
+        mesh = KnoxParachute/KP_Canopy_o0,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_o1
+    {
+        mesh = KnoxParachute/KP_Canopy_o1,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_o2
+    {
+        mesh = KnoxParachute/KP_Canopy_o2,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_b0
+    {
+        mesh = KnoxParachute/KP_Canopy_b0,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_b1
+    {
+        mesh = KnoxParachute/KP_Canopy_b1,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_b2
+    {
+        mesh = KnoxParachute/KP_Canopy_b2,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_b3
+    {
+        mesh = KnoxParachute/KP_Canopy_b3,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_b4
+    {
+        mesh = KnoxParachute/KP_Canopy_b4,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model KP_Canopy_b5
+    {
+        mesh = KnoxParachute/KP_Canopy_b5,
+        texture = KnoxParachute/KP_Canopy,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    item KP_Canopy_o0
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_o0,
+    }
+
+    item KP_Canopy_o1
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_o1,
+    }
+
+    item KP_Canopy_o2
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_o2,
+    }
+
+    item KP_Canopy_b0
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_b0,
+    }
+
+    item KP_Canopy_b1
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_b1,
+    }
+
+    item KP_Canopy_b2
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_b2,
+    }
+
+    item KP_Canopy_b3
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_b3,
+    }
+
+    item KP_Canopy_b4
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_b4,
+    }
+
+    item KP_Canopy_b5
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = KP_Canopy,
+        Hidden = true,
+        WorldStaticModel = KnoxParachute.KP_Canopy_b5,
+    }
+}

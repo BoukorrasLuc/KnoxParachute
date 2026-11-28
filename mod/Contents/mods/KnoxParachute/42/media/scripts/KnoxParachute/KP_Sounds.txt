@@ -1,0 +1,48 @@
+/*
+    Knox Parachute : les sons (fichiers .wav synthétisés par make_assets.py, dossier du projet).
+    distanceMax = distance (en cases) jusqu'où le son s'entend.
+    Chaque joueur joue ces sons LUI-MÊME, à partir de ce qu'il voit (sa voile, ou l'état reçu du serveur
+    pour les autres) : KP.playAt dans lua/shared/KnoxParachute/KP_Core.lua. En multijoueur, playSoundImpl
+    ne part pas sur le réseau (playSound, lui, serait relayé aux voisins, qui l'entendraient deux fois).
+    KP_Wind boucle (loop = true, comme PSB_Hum de Plasma Saber, vérifié en jeu) : lancé à l'ouverture,
+    déplacé avec le parachutiste, arrêté à l'atterrissage.
+*/
+module Base
+{
+    sound KP_Open
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/KP_Open.wav,
+            distanceMax = 35,
+            volume = 1.0,
+        }
+    }
+
+    sound KP_Wind
+    {
+        category = Item,
+        is3D = true,
+        loop = true,
+        clip
+        {
+            file = media/sound/KP_Wind.wav,
+            distanceMax = 18,
+            volume = 0.35,
+        }
+    }
+
+    sound KP_Land
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/KP_Land.wav,
+            distanceMax = 20,
+            volume = 0.9,
+        }
+    }
+}

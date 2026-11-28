@@ -1,0 +1,22 @@
+VERSION = 1,
+/* Knox Parachute : options de partie (page « Knox Parachute » dans les réglages de la sauvegarde).
+   Lues en Lua par KnoxParachute.sandbox("Nom", défaut) (lua/shared/KnoxParachute/KP_Core.lua). */
+
+/* Le parachute s'ouvre tout seul dès que son porteur tombe avec au moins 2 étages de vide sous lui.
+   Décoché : il faut appuyer sur la touche d'ouverture (Options > Mods > Knox Parachute) pendant la chute. */
+option KnoxParachute.AutoOpen {
+    page = KnoxParachute, translation = KnoxParachute_AutoOpen,
+    type = boolean, default = true,
+}
+/* Multiplie la vitesse de descente sous la voile (1 = 1,3 étage par seconde, environ 3,2 m/s).
+   Le mod la limite toujours pour que l'atterrissage reste sans dégâts (vitesse d'impact sous le seuil
+   « chute » du jeu, 1,871 étage par seconde, FallingConstants 42.22.2). */
+option KnoxParachute.DescentSpeed {
+    page = KnoxParachute, translation = KnoxParachute_DescentSpeed,
+    type = double, min = 0.5, max = 1.25, default = 1.0,
+}
+/* Multiplie la fréquence du parachute plié dans le butin de l'armée (0 = jamais, 1 = normal). */
+option KnoxParachute.LootMultiplier {
+    page = KnoxParachute, translation = KnoxParachute_LootMultiplier,
+    type = double, min = 0.0, max = 5.0, default = 1.0,
+}

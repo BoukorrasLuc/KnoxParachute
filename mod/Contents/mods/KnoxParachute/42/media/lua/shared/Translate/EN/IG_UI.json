@@ -1,0 +1,9 @@
+{
+    "IGUI_KP_Opened": "Canopy open!",
+    "IGUI_KP_TooLow": "Too low to open the parachute",
+    "IGUI_KP_NotFalling": "The parachute opens while falling",
+    "IGUI_KP_NoParachute": "You need a packed parachute on your back",
+    "IGUI_KP_Landed": "Safe landing. Repack the parachute (Tailoring 2).",
+    "IGUI_KP_Refused": "The parachute did not open",
+    "IGUI_KP_PutDown": "Gently put back on the ground"
+}

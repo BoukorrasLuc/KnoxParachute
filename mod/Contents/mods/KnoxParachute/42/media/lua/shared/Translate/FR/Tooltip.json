@@ -1,0 +1,5 @@
+{
+    "Tooltip_KP_Parachute": "Se porte au dos, à la place d'un sac à dos.<br>Saute d'un toit : la voile s'ouvre toute seule quand tu tombes avec au moins 2 étages de vide sous toi (option de partie), ou avec la touche choisie dans Options > Mods > Knox Parachute.<br>Sous la voile : touches de déplacement pour te diriger. Atterrissage en douceur.",
+    "Tooltip_KP_ParachuteDeployed": "Voile ouverte. Une fois au sol, retire-la et replie-la (Couture 2).",
+    "Tooltip_KP_ParachuteUsed": "La voile est en vrac. Replie-la pour pouvoir t'en resservir : clic droit > Replier le parachute (Couture 2, 30 secondes)."
+}
