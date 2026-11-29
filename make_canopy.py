@@ -12,15 +12,16 @@ Lua enchaîne comme un dessin animé : 3 images d'ouverture (la voile se gonfle)
 C'est la méthode de Dragon Bloodline (même auteur), qui marche en jeu (son CHANGELOG 0.2.1).
 
 La voile : un dôme un peu carré (vue de dessus : un carré aux coins arrondis, 5 cases de large), fait de
-16 fuseaux de tissu alternés vert olive et kaki (couleurs militaires passées, comme le reste du jeu),
-avec des coutures plus sombres, une bande de renfort à mi-hauteur, un ourlet en bas et une cheminée
-fermée au sommet. 16 suspentes descendent des coutures jusqu'à deux élévateurs (sangles) accrochés aux
-épaules du personnage. Le dessous du tissu est un deuxième maillage, plus sombre, tourné vers
-l'intérieur : la voile se voit des deux côtés même si le jeu ne dessine qu'une face des triangles.
+16 fuseaux de nylon vert armée (« olive drab ») tous de la même couleur, comme une voile de surplus de
+l'armée : chaque fuseau d'un lot de teinture un peu différent, le sommet passé au soleil, le bas sali par
+les atterrissages, des coutures discrètes, une bande de renfort à mi-hauteur, un ourlet en bas et une
+cheminée fermée au sommet (texture peinte, un fuseau par colonne). 16 suspentes descendent des coutures
+jusqu'à deux élévateurs (sangles) accrochés aux épaules du personnage. Le dessous du tissu est un deuxième
+maillage tourné vers l'intérieur : la voile se voit des deux côtés même si le jeu ne dessine qu'une face.
 
 Sorties (dans le dossier 42/ du mod) :
   media/models_X/KnoxParachute/KP_Canopy_<o0..o2|b0..b5>.glb   une image = un modèle 3D immobile
-  media/textures/KnoxParachute/KP_Canopy.png                    texture unique (bandes de couleur)
+  media/textures/KnoxParachute/KP_Canopy.png                    texture peinte (un fuseau par colonne)
   media/textures/KnoxParachute/KP_Canopy2D_<image>_<d>.png      images 2D de secours (option 3D coupée)
   media/textures/Item_KP_Canopy.png                             icône des objets cachés (diagnostic)
   media/scripts/KnoxParachute/KP_Canopy3D.txt                    un « model » et un objet caché par image
@@ -58,29 +59,103 @@ RISER_W = 0.045          # épaisseur d'un élévateur
 
 # Positions le long d'un fuseau (0 et 1 = coutures) : les bandes 0-0,07 et 0,93-1 sont la couture.
 GORE_S = [0.0, 0.07, 0.5, 0.93, 1.0]
-SEAM_S = {0, 3}          # index des bandes « couture »
 # Anneaux du sommet (VENT) jusqu'au bas (1.0) : 0,53-0,57 = bande de renfort, 0,96-1 = ourlet.
 RINGS = [VENT, 0.24, 0.38, 0.53, 0.57, 0.71, 0.85, 0.96, 1.0]
-SEAM_R = {3, 7}
 
-# ---------------------------------------------------------------- couleurs (une bande verticale par couleur)
-SLOTS = ["olive", "khaki", "seam", "u_olive", "u_khaki", "u_seam", "line", "webbing", "vent", "body", "skin"]
+# ---------------------------------------------------------------- couleurs : texture peinte (un fuseau par colonne)
+# Chaque fuseau a sa colonne de GORE_PX pixels dans la texture : u va d'une couture à l'autre, v du sommet
+# (en haut) à l'ourlet (en bas) ; coutures, bande de renfort et ourlet y sont peints. Sous le tissu, une
+# rangée de cases de couleur unie (suspentes, sangles, cheminée, personnage des aperçus).
+# Sens des UV : (0, 0) = coin haut gauche de l'image, comme glTF (vérifié en jeu par Dragon Bloodline 0.3.1).
+TEX_W, TEX_H = 512, 256
+GORE_PX = TEX_W // GORES         # 32 pixels par fuseau
+FAB_H = 224                      # hauteur peinte du tissu
+PAD = 2                          # marge de chaque colonne (filtrage, mipmaps)
+CELL = 16                        # cases de couleur unie
+FLAT_Y = 232                     # rangée des cases unies
+SLOTS = ["fabric", "line", "webbing", "vent", "u_seam", "body", "skin"]
 SLOT = {n: i for i, n in enumerate(SLOTS)}
-STRIPE = 8
-TEX_W, TEX_H = STRIPE * len(SLOTS), 8
+
+
+def _h(*k):
+    """Hasard fixe (0..1) tiré d'entiers : la même texture à chaque génération."""
+    return (zlib.crc32(struct.pack("<%di" % len(k), *k)) & 0xFFFFFF) / float(0xFFFFFF)
+
+
+def _noise(x, y, seed):
+    """Bruit de valeur lissé (0..1), une cellule par unité."""
+    xi, yi = int(math.floor(x)), int(math.floor(y))
+    tx, ty = x - xi, y - yi
+    tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+    a, b, c, d = _h(xi, yi, seed), _h(xi + 1, yi, seed), _h(xi, yi + 1, seed), _h(xi + 1, yi + 1, seed)
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
+
+
+def _fbm(x, y, seed, octaves=3):
+    """Somme de bruits (0..1 environ) : marbrures, taches."""
+    t, amp, tot = 0.0, 1.0, 0.0
+    for o in range(octaves):
+        t += amp * _noise(x * 2 ** o, y * 2 ** o, seed + 17 * o)
+        tot += amp
+        amp *= 0.5
+    return t / tot
+
+
+def _mix(a, b, t):
+    return tuple(a[k] + (b[k] - a[k]) * t for k in range(3))
+
+
+def _mul(c, k):
+    return tuple(c[i] * k for i in range(3))
+
+
+def _plane(g, s, rho):
+    """Position du point du tissu vue de dessus, en cases (bruit continu d'un fuseau à l'autre)."""
+    th = 2 * math.pi * (g + s) / GORES
+    return rho * HALF * math.cos(th), rho * HALF * math.sin(th)
+
+
+def _seams(c, s, rho, tape, line, band, hem):
+    """Coutures peintes : bande de couture des fuseaux (s < 0,07 ou > 0,93) avec le pli au bord, bande de
+    renfort (rho 0,53 à 0,57) piquée sur ses deux bords, ourlet (0,96 à 1)."""
+    e = min(s, 1.0 - s)
+    if e < 0.07:
+        c = _mul(c, line if e < 0.036 else tape)
+    if 0.53 <= rho <= 0.57:
+        c = _mul(c, band * (0.86 if min(rho - 0.53, 0.57 - rho) < 0.006 else 1.0))
+    if rho >= 0.96:
+        c = _mul(c, hem)
+    return c
+
+
+# Variante « surplus de l'armée » : vert armée passé, uni (la couleur du sac ALICE du jeu, #65633A).
 COLORS = {
-    "olive": (96, 102, 64),      # vert olive passé
-    "khaki": (146, 136, 96),     # kaki sable
-    "seam": (62, 64, 44),        # coutures, renfort, ourlet
-    "u_olive": (66, 70, 46),     # dessous (dans l'ombre)
-    "u_khaki": (100, 94, 66),
-    "u_seam": (46, 48, 34),
-    "line": (60, 60, 56),        # suspentes
-    "webbing": (70, 74, 50),     # élévateurs (sangles)
-    "vent": (52, 54, 38),        # cheminée du sommet
+    "line": (64, 64, 54),        # suspentes
+    "webbing": (72, 72, 50),     # élévateurs (sangles)
+    "vent": (58, 58, 40),        # cheminée du sommet
+    "u_seam": (48, 48, 34),      # dessous de la cheminée
     "body": (78, 84, 70),        # (aperçu seulement) personnage
     "skin": (196, 160, 128),
 }
+OD = (108, 104, 70)              # vert armée
+OD_FADED = (142, 138, 110)       # le même, passé au soleil
+DIRT = (84, 74, 54)              # terre, boue
+
+
+def fabric(g, s, rho):
+    """Couleur du tissu du fuseau g au point (s, rho)."""
+    c = _mul(OD, 0.93 + 0.14 * _h(g, 1))                       # lot de teinture du fuseau
+    c = _mix(c, (112, 100, 66), 0.5 * _h(g, 2))                # un peu plus brun pour certains
+    x, y = _plane(g, s, rho)
+    fade = max(0.0, 1.0 - rho / 0.8) ** 1.1 * (0.55 + 0.45 * _fbm(x * 0.6, y * 0.6, 3))
+    c = _mix(c, OD_FADED, 0.75 * fade)                         # sommet décoloré
+    dirt = max(0.0, (rho - 0.72) / 0.28) * _fbm(x * 1.4, y * 1.4, 5)
+    c = _mix(c, DIRT, 0.45 * dirt)                             # bas sali
+    c = _mul(c, 0.93 + 0.12 * _fbm(x * 3.0, y * 3.0, 7))        # marbrure du tissu
+    if _fbm(x * 0.9, y * 0.9, 11) > 0.68:                      # quelques taches
+        c = _mul(c, 0.9)
+    return _seams(c, s, rho, tape=0.90, line=0.74, band=0.86, hem=0.78)
+
 
 # Images : nom, demi-largeur relative, hauteur du dôme relative, hauteur du bas, phase de respiration (ou None)
 OPEN_FRAMES = [("o0", 0.30, 1.90, 3.55), ("o1", 0.60, 1.35, 3.95), ("o2", 0.88, 1.06, 4.20)]
@@ -129,12 +204,13 @@ class Mesh:
     d'un même morceau (fuseau, suspente) : lisse dans un fuseau, arête franche aux coutures."""
 
     def __init__(self):
-        self.pos, self.slot, self.faces = [], [], []
+        self.pos, self.slot, self.uv, self.faces = [], [], [], []
         self.nacc = []
 
-    def vert(self, p, slot):
+    def vert(self, p, slot, uv=None):
         self.pos.append(p)
         self.slot.append(slot)
+        self.uv.append(uv if uv is not None else slot_uv(slot))
         self.nacc.append((0.0, 0.0, 0.0))
         return len(self.pos) - 1
 
@@ -173,7 +249,6 @@ def build_canopy(shape, sway=(0.0, 0.0), figure=False):
     inner = 0.03                                      # épaisseur du tissu (dessous décalé vers l'intérieur)
     skirt_pts = []
     for g in range(GORES):
-        color = "olive" if g % 2 == 0 else "khaki"
         top_ids, bot_ids = [], []
         for ri, rho in enumerate(RINGS):
             rt, rb = [], []
@@ -186,32 +261,32 @@ def build_canopy(shape, sway=(0.0, 0.0), figure=False):
                 tdir = norm(vsub(q, p))
                 side = norm((-math.sin(theta), 0.0, -math.cos(theta)))
                 n = norm(cross(side, tdir))
-                if n[1] < 0 and rho < 0.9:
+                # vers l'extérieur du dôme (le centre du bas de la voile est à l'intérieur) : avec l'ancien test
+                # (n[1] < 0 et rho < 0,9), le dessous passait devant le dessus entre rho 0,9 et l'ourlet
+                if dot(n, vsub(p, (0.0, shape["skirt"], 0.0))) < 0:
                     n = vmul(n, -1)
                 rt.append(p)
                 rb.append(vsub(p, vmul(n, inner)))
             top_ids.append(rt)
             bot_ids.append(rb)
-        # bandes : dessus (tournées vers l'extérieur) et dessous (vers l'intérieur). Les sommets d'une même
-        # couleur sont partagés dans le fuseau : l'éclairage y est lisse, avec une arête nette aux coutures.
+        # bandes : dessus (tournées vers l'extérieur) et dessous (vers l'intérieur), peintes dans la colonne du
+        # fuseau (coutures, renfort et ourlet compris). Les sommets sont partagés dans tout le fuseau : l'éclairage
+        # y est lisse, avec une arête nette entre deux fuseaux (la couture).
         shared = {}
 
-        def v(side, ri, si, slot):
-            k = (side, ri, si, slot)
+        def v(side, ri, si):
+            k = (side, ri, si)
             if k not in shared:
                 p = (top_ids if side == "t" else bot_ids)[ri][si]
-                shared[k] = m.vert(p, slot)
+                shared[k] = m.vert(p, "fabric", fabric_uv(g, GORE_S[si], RINGS[ri]))
             return shared[k]
         for ri in range(len(RINGS) - 1):
             for si in range(len(GORE_S) - 1):
-                seam = si in SEAM_S or ri in SEAM_R
-                st = "seam" if seam else color
-                sb = "u_seam" if seam else "u_" + color
-                ia, ib = v("t", ri, si, st), v("t", ri, si + 1, st)
-                ic, id_ = v("t", ri + 1, si + 1, st), v("t", ri + 1, si, st)
+                ia, ib = v("t", ri, si), v("t", ri, si + 1)
+                ic, id_ = v("t", ri + 1, si + 1), v("t", ri + 1, si)
                 m.quad(ia, id_, ic, ib)                 # dessus : normale vers le haut / l'extérieur
-                ia, ib = v("b", ri, si, sb), v("b", ri, si + 1, sb)
-                ic, id_ = v("b", ri + 1, si + 1, sb), v("b", ri + 1, si, sb)
+                ia, ib = v("b", ri, si), v("b", ri, si + 1)
+                ic, id_ = v("b", ri + 1, si + 1), v("b", ri + 1, si)
                 m.quad(ia, ib, ic, id_)                 # dessous : sens inverse
         skirt_pts.append(top_ids[-1][0])
         # cheminée fermée (sommet) : un éventail jusqu'au centre, plus sombre
@@ -316,7 +391,15 @@ TYPE_N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
 
 def slot_uv(name):
-    return ((SLOT[name] + 0.5) / len(SLOTS), 0.5)
+    """Centre de la case de couleur unie d'un emplacement (rangée FLAT_Y de la texture)."""
+    return ((SLOT[name] * CELL + CELL / 2) / TEX_W, (FLAT_Y + CELL / 2) / TEX_H)
+
+
+def fabric_uv(g, s, rho):
+    """Point du tissu -> texture : colonne du fuseau g (s = 0 et 1 : coutures), du sommet (VENT) à l'ourlet (1)."""
+    u = (g * GORE_PX + PAD + s * (GORE_PX - 2 * PAD)) / TEX_W
+    v = (PAD + (rho - VENT) / (1.0 - VENT) * (FAB_H - 2 * PAD)) / TEX_H
+    return (u, v)
 
 
 def glb_bytes(name, pos, nrm, uv, faces):
@@ -437,12 +520,43 @@ def save_img(path, img):
     write_png(path, len(img[0]), len(img), bytearray(c for row in img for p in row for c in p))
 
 
+def texel(x, y):
+    """Couleur d'un pixel de la texture : tissu (colonnes des fuseaux) ou case unie."""
+    if y < FLAT_Y:
+        g = x // GORE_PX
+        s = min(1.0, max(0.0, ((x % GORE_PX) + 0.5 - PAD) / (GORE_PX - 2 * PAD)))
+        rho = VENT + min(1.0, max(0.0, (y + 0.5 - PAD) / (FAB_H - 2 * PAD))) * (1.0 - VENT)
+        return fabric(g, s, rho)
+    k = x // CELL
+    return COLORS.get(SLOTS[k], COLORS["vent"]) if k < len(SLOTS) else COLORS["vent"]
+
+
 def texture_rgba():
     px = bytearray()
-    for _ in range(TEX_H):
-        for s in SLOTS:
-            px += bytes(COLORS[s] + (255,)) * STRIPE
+    for y in range(TEX_H):
+        for x in range(TEX_W):
+            c = texel(x, y)
+            px += bytes((max(0, min(255, int(c[0] + 0.5))), max(0, min(255, int(c[1] + 0.5))),
+                         max(0, min(255, int(c[2] + 0.5))), 255))
     return px
+
+
+_TEXPIX = []
+
+
+def tex_sample(u, v):
+    """Texture lue en (u, v), filtrage bilinéaire (images 2D et aperçus)."""
+    if not _TEXPIX:
+        raw = texture_rgba()
+        _TEXPIX.append([tuple(raw[i:i + 3]) for i in range(0, len(raw), 4)])
+    t = _TEXPIX[0]
+    fx, fy = u * TEX_W - 0.5, v * TEX_H - 0.5
+    x0, y0 = int(math.floor(fx)), int(math.floor(fy))
+    tx, ty = fx - x0, fy - y0
+    xa, xb = min(TEX_W - 1, max(0, x0)), min(TEX_W - 1, max(0, x0 + 1))
+    ya, yb = min(TEX_H - 1, max(0, y0)), min(TEX_H - 1, max(0, y0 + 1))
+    a, b, c, d = t[ya * TEX_W + xa], t[ya * TEX_W + xb], t[yb * TEX_W + xa], t[yb * TEX_W + xb]
+    return tuple((a[k] * (1 - tx) + b[k] * tx) * (1 - ty) + (c[k] * (1 - tx) + d[k] * tx) * ty for k in range(3))
 
 
 # ---------------------------------------------------------------- dessin 2D (caméra du jeu)
@@ -467,13 +581,13 @@ def project(w):
     return ((w[0] - w[1]) * SQ2, s * SIN30 - w[2] * COS30, s * COS30 + w[2] * SIN30)
 
 
-def shade(c, n):
+def shade(n):
+    """Facteur de lumière des images 2D (la couleur vient de la texture, lue pixel par pixel)."""
     n = norm(n)
-    if dot(n, CAM) < 0:                        # face vue de dos : le dessous (sombre) est déjà un maillage
+    if dot(n, CAM) < 0:                        # face vue de dos
         n = vmul(n, -1)
     dif = max(0.0, dot(n, LIGHT))
-    amb = 0.48 + 0.10 * n[2]
-    return tuple(min(255.0, c[i] * (amb + 0.62 * dif)) for i in range(3))
+    return 0.48 + 0.10 * n[2] + 0.62 * dif
 
 
 def scene_tris(m, heading, origin=(0.0, 0.0, 0.0)):
@@ -481,9 +595,8 @@ def scene_tris(m, heading, origin=(0.0, 0.0, 0.0)):
     tris = []
     for a, b, c in m.faces:
         pts = [vadd(to_world(m.pos[i], heading), origin) for i in (a, b, c)]
-        ns = [to_world(nrm[i], heading) for i in (a, b, c)]
-        cols = [shade(COLORS[m.slot[i]], ns[k]) for k, i in enumerate((a, b, c))]
-        tris.append((pts[0], pts[1], pts[2], cols))
+        ks = [(m.uv[i][0], m.uv[i][1], shade(to_world(nrm[i], heading))) for i in (a, b, c)]
+        tris.append((pts[0], pts[1], pts[2], ks))
     return tris
 
 
@@ -520,7 +633,9 @@ def rasterize(tris, W, H, ox, oy, sc):
                 i = y * W + x
                 if dep > zbuf[i]:
                     zbuf[i] = dep
-                    cbuf[i] = tuple(w0 * k0[j] + w1 * k1[j] + w2 * k2[j] for j in range(3))
+                    f = w0 * k0[2] + w1 * k1[2] + w2 * k2[2]
+                    t = tex_sample(w0 * k0[0] + w1 * k1[0] + w2 * k2[0], w0 * k0[1] + w1 * k1[1] + w2 * k2[1])
+                    cbuf[i] = (min(255.0, t[0] * f), min(255.0, t[1] * f), min(255.0, t[2] * f))
     return cbuf
 
 
@@ -669,7 +784,7 @@ def build():
         m = build_canopy(shape, sway)
         meshes[name] = (shape, sway)
         nrm = m.normals()
-        uv = [slot_uv(s) for s in m.slot]
+        uv = m.uv
         path = os.path.join(models, name + ".glb")
         with open(path, "wb") as f:
             f.write(glb_bytes(name, m.pos, nrm, uv, m.faces))

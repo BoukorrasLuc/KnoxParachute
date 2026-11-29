@@ -2,6 +2,32 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.3 — 2026-11-29
+
+**Nouvelle voile, choisie par le joueur.** La voile vert pomme et jaune de la vidéo du test (0.1.1) faisait
+« jouet ». Cinq versions ont été rendues sur une image du saut, de jour et de nuit, et présentées côte à côte
+(page de choix privée) : actuelle, surplus de l'armée, sauge et kaki, club de parachutisme, rapiécée maison.
+Choix du joueur : **surplus de l'armée**.
+
+- Toile vert armée unie (#6C6846), chaque fuseau d'un lot de teinture un peu différent, sommet passé au soleil,
+  bas sali, coutures fines et discrètes : cohérent avec le butin militaire et le sac ALICE du jeu. Texture peinte
+  de 512 × 256 (58 Ko) au lieu de bandes de couleur unie ; normales lissées à l'intérieur d'un fuseau.
+- Constat en chemin : le vert pomme de la vidéo venait surtout du téléphone (l'ancienne texture était déjà
+  olive et kaki ternes) ; ce qui faisait « jouet » : l'alternance très régulière, les coutures épaisses
+  presque noires et les grands aplats.
+- **Correctif de forme** : près du bas de la voile, le dessous du tissu passait à travers le dessus (80 sommets
+  sur 720, de 0,02 à 0,03 case), d'où une bande sombre bleutée autour de l'ourlet ; la normale qui place le
+  dessous est maintenant orientée vers l'extérieur du dôme.
+- Modèles, texture, images 2D de secours, icône de la voile ouverte, icône et affiche du mod, images du README
+  régénérés (`make_canopy.py`, `make_assets.py`).
+
+Tests :
+- ✅ bancs hors jeu solo, multijoueur et `--selftest` : OK
+- ⏳ en jeu : la nouvelle voile (couleurs, sens de la texture : si les suspentes prennent la couleur du tissu ou
+  si le sommet et le bas sont inversés, la texture est lue à l'envers), de jour et de nuit ; et tout ce qui
+  reste de la 0.1.2 (voile éclairée en retombant sur un toit, les deux bras levés, pliage, atterrissage dans la
+  rue, nuit, multijoueur)
+
 ## 0.1.2 — 2026-11-29
 
 Corrections des deux défauts vus au premier test en jeu (celui de la 0.1.1). Les couleurs de la voile ne

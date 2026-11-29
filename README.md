@@ -6,9 +6,9 @@ Un parachute à porter sur le dos : tu sautes du toit d'un immeuble, la voile s'
 les touches de déplacement et tu te poses au sol sans une égratignure. On le trouve (rarement) dans le
 matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu.
 
-Version **0.1.2** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; premier test en jeu, en solo, de la
+Version **0.1.3** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; premier test en jeu, en solo, de la
 0.1.1 le 2026-11-29 : saut, descente, pilotage et atterrissage ✅ ; la 0.1.2 corrige la voile noire en retombant
-et la pose à un seul bras levé, ⏳ à revoir en jeu) · solo et multijoueur (serveur dédié et « Héberger » ;
+et la pose à un seul bras levé, la 0.1.3 donne une voile vert armée choisie par le joueur, ⏳ à revoir en jeu) · solo et multijoueur (serveur dédié et « Héberger » ;
 multijoueur pas encore testé en jeu).
 Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
 L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -23,8 +23,9 @@ L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
 <img src="docs/images/rendu_voile.png" width="360" alt="La voile en 3D, vue de trois quarts, avec un personnage suspendu">
 
-*La voile telle que le jeu la dessine en 3D : 5 cases de large, 16 fuseaux vert olive et kaki, coutures et
-bande de renfort, 16 suspentes jusqu'aux épaules (le personnage gris n'est là que pour l'échelle : en jeu,
+*La voile telle que le jeu la dessine en 3D : 5 cases de large, toile de surplus de l'armée vert armée
+passée au soleil et salie en bas (16 fuseaux de teintes à peine différentes, coutures fines, bande de renfort ;
+choisie par le joueur parmi 5 versions en 0.1.3), 16 suspentes jusqu'aux épaules (le personnage gris n'est là que pour l'échelle : en jeu,
 c'est ton personnage, les deux bras tendus au-dessus de la tête).*
 
 <details><summary>Plus d'images</summary>
