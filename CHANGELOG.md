@@ -2,6 +2,46 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.4 — 2026-11-29
+
+**Le personnage reste visible pendant toute la descente.** Au deuxième test en jeu, au-dessus de la rue, on ne
+voyait que la voile : le parachutiste n'apparaissait qu'à 4 étages environ du sol.
+
+- Cause (code du jeu 42.22.2) : le jeu ne dessine un personnage que si **sa case** est à l'écran, et il place
+  cette case à l'écran à l'étage de la case (`FBORenderCell.renderPlayer` → `IsoObject.isOnScreen` →
+  `IsoGridSquare.IsOnScreen`). En l'air au-dessus de la rue, il n'y a pas de case à son étage : sa case est celle
+  du sol (`IsoMovingObject.setCurrentSquareFromPosition` descend jusqu'à la première case qui existe), 8 étages
+  plus bas à l'écran, hors de l'image puisque la caméra suit le personnage. Au premier test (0.1.1), la descente
+  restait au-dessus des immeubles, où des cases d'air existent à ces étages : on le voyait.
+- Correction : sous la voile, le mod crée des cases vides (sans sol) autour du parachutiste, en 3 × 3, à son
+  étage et à celui du dessous (prêtes avant qu'il y descende, le temps que le jeu calcule leur lumière), avec
+  `getCell():createNewGridSquare`, comme le jeu quand on construit en hauteur et comme le mod le faisait déjà
+  pour les autres joueurs en multijoueur. Une case sans sol ne l'arrête pas (le jeu cherche le sol plus bas,
+  `IsoGameCharacter.getHeightAboveFloor`) ; les murs à sa hauteur restent vus. Environ 100 cases par saut.
+- Journal : la ligne `under canopy` dit maintenant à quel étage est la case qui sert à dessiner le personnage
+  (`drawn from square z=…`) et combien de cases ont été créées.
+- Bancs : nouvelle vérification « personnage dessiné » (sa case à son étage à chaque image sous la voile) en
+  solo et chez le parachutiste en multijoueur ; sans la correction, le banc solo trouve la case 8,5 étages sous
+  lui. Autotest : nouvelle version cassée (pas de cases autour du parachutiste) attrapée ; l'ancienne
+  « pilotage par `moveUnmodded` » retire aussi ces cases, comme en 0.1.0 (avec elles, le jeu trouverait des cases
+  à son étage et ne bloquerait plus ses pas).
+
+**Test en jeu de la 0.1.3** (2026-11-29, solo, `-debug`, jeu 42.22.2 ; lignes `[KnoxParachute]` de
+`~/Zomboid/console.txt` et vidéo du test : saut du toit du parking vers la rue)
+- ✅ Ouverture automatique à z = 8,65 (vitesse de chute 1,88), voile complètement ouverte en 294 ms.
+- ✅ Descente à 1,34 étage/s, glissade à 2,5 cases/s, posé dans la rue (z = 0) 6,4 s après l'ouverture, sans
+  dégâts ; texte « Atterrissage réussi. Replie le parachute (Couture 2). » ; aucune erreur du mod.
+- ✅ Voile vert armée : couleurs ternes, sommet et coutures dans le bon sens (texture lue à l'endroit).
+- ✅ Les deux bras levés en V, mains sur les élévateurs (pose de la 0.1.2).
+- ✅ Voile qui retombe éclairée normalement (case de la rue, lumière 1,00), plus de voile noire.
+- ❌ Personnage invisible au-dessus de la rue de z = 8,6 à 4 environ (seule la voile visible) : corrigé ici.
+
+Tests :
+- ✅ bancs hors jeu solo (24 scénarios), multijoueur (13 étapes) et `--selftest` (toutes les versions cassées
+  attrapées) : OK
+- ⏳ en jeu : le personnage visible du début à la fin d'un saut vers la rue (et la ligne
+  `drawn from square z=…` égale à son étage) ; pliage ; saut de nuit ; multijoueur
+
 ## 0.1.3 — 2026-11-29
 
 **Nouvelle voile, choisie par le joueur.** La voile vert pomme et jaune de la vidéo du test (0.1.1) faisait

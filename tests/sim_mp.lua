@@ -74,10 +74,17 @@ local MUTATIONS = {
       { ["client/KnoxParachute/KP_Client.lua"] = { { "        player:setZ(z - h)\n        player:setLastZ(z - h)\n", "" } } },
       "A3" },
     -- 0.1.1 : chaque correction de la revue de la 0.1.0, retirée seule, doit être attrapée
+    -- (comme en 0.1.0 : sans les cases créées autour du parachutiste depuis la 0.1.4, avec lesquelles le jeu
+    -- trouverait des cases à son étage et ne bloquerait plus ses pas)
     { "pilotage par moveUnmodded, murs testés au sol (0.1.0, revue § 1)",
       { ["client/KnoxParachute/KP_Client.lua"] = { { "local bx, by = Client.slide(player, c.vx * sdt, c.vy * sdt)",
-          "player:moveUnmodded(c.vx * sdt, c.vy * sdt); local bx, by = false, false" } } },
+          "player:moveUnmodded(c.vx * sdt, c.vy * sdt); local bx, by = false, false" },
+          { "    Client.keepVisible(player)\n", "" } } },
       "n'a pas quitté les cases du parking" },
+    -- 0.1.4 : le défaut du deuxième test en jeu (2026-11-29), remis seul, doit être attrapé
+    { "pas de cases créées autour du parachutiste : invisible au-dessus de la rue chez lui (test en jeu 0.1.3)",
+      { ["client/KnoxParachute/KP_Client.lua"] = { { "    Client.keepVisible(player)\n", "" } } },
+      "A n'est pas dessiné" },
     -- (la case qui éclaire la voile a plusieurs protections depuis la 0.1.2 : chaque mutation remet donc tout le
     -- choix d'une ancienne version, à la place de l'appel à Render.lightSquare)
     { "voile des autres éclairée par la première case qui existe, même créée vide (0.1.0, revue § 5)",

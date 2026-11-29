@@ -35,7 +35,9 @@ local function record(H, proc, lp)
             if c.ft:match("^KnoxParachute%.KP_Canopy_") and math.abs(c.x - lp._x) < 1.5 and math.abs(c.y - lp._y) < 1.5
                 and math.abs(c.z - lp._z) < 0.05 then canopy3D = canopy3D + 1 end
         end
+        local cur = lp:getCurrentSquare()
         table.insert(log, { t = H.now, x = lp._x, y = lp._y, z = lp._z, v = lp._lfs, bf = lp._bFalling, st = lp._state,
+                            sqz = cur and cur._z or -1,
                             canopy = lp._vars.KP_Canopy == true, block = lp._block, d3 = canopy3D, d2 = #frame.draws2D,
                             back = back(lp), dx = lp._dx, dy = lp._dy, grip = lp._vars.KP_CanopyGrip })
     end)
@@ -77,6 +79,19 @@ local function checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, label)
     local noGrip = count(log, function(f) return f.canopy and not (type(f.grip) == "number" and f.grip >= 0.5 and f.grip <= 0.6) end)
     H:check(noGrip == 0, string.format("%s : pose sans image fixe (KP_CanopyGrip absente ou hors de 0,50..0,60) sur %d images", label, noGrip))
     H:check(falling == 0, string.format("%s : le jeu a vu une « chute » sous la voile (%d images)", label, falling))
+    -- personnage dessiné : le jeu ne le dessine que si sa case courante est à l'écran, et cette case est
+    -- placée à l'écran à SON étage (FBORenderCell.renderPlayer → IsoGridSquare.IsOnScreen). Sous la voile
+    -- (après les 3 premières images), elle doit être à son étage : sinon c'est la case du sol, jusqu'à 9
+    -- étages plus bas, hors de l'écran (test en jeu de la 0.1.3 : personnage invisible au-dessus de la rue).
+    local maxGap, gapAt = 0, nil
+    for _, f in ipairs(log) do
+        if f.canopy and f.t > openAt + 50 and f.t < landAt then
+            local gap = f.sqz < 0 and 99 or f.z - f.sqz
+            if gap > maxGap then maxGap, gapAt = gap, f end
+        end
+    end
+    H:check(maxGap < 1, string.format("%s : personnage pas dessiné (sa case est %.2f étage(s) sous lui, à z = %.2f en %.1f,%.1f)",
+        label, maxGap, gapAt and gapAt.z or 0, gapAt and gapAt.x or 0, gapAt and gapAt.y or 0))
     -- atterrissage du jeu sans « chute » (impact < 1,871) et sans dégâts
     local maxImpact = 0
     for _, l in ipairs(lp._falls) do if l.t >= openAt + 600 and l.v > maxImpact then maxImpact = l.v end end

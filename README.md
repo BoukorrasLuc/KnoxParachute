@@ -6,9 +6,9 @@ Un parachute à porter sur le dos : tu sautes du toit d'un immeuble, la voile s'
 les touches de déplacement et tu te poses au sol sans une égratignure. On le trouve (rarement) dans le
 matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu.
 
-Version **0.1.3** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; premier test en jeu, en solo, de la
-0.1.1 le 2026-11-29 : saut, descente, pilotage et atterrissage ✅ ; la 0.1.2 corrige la voile noire en retombant
-et la pose à un seul bras levé, la 0.1.3 donne une voile vert armée choisie par le joueur, ⏳ à revoir en jeu) · solo et multijoueur (serveur dédié et « Héberger » ;
+Version **0.1.4** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
+0.1.1 saut, descente, pilotage et atterrissage ✅ ; 0.1.3 voile vert armée, deux bras levés, voile qui retombe
+bien éclairée ✅ ; la 0.1.4 corrige le personnage invisible haut au-dessus de la rue, ⏳ à revoir en jeu) · solo et multijoueur (serveur dédié et « Héberger » ;
 multijoueur pas encore testé en jeu).
 Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
 L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -184,6 +184,16 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
   `IsoPlayer.updateMovementFromInput` sort tout de suite ; méthode éprouvée en jeu par Dragon Bloodline 0.2.2).
   ✅ Vu en jeu (0.1.1, 2026-11-29 : 2,5 cases/s, 7 cases jusqu'au toit d'un immeuble plus bas) ; ⏳ pas encore
   contre une façade.
+- **Rester visible.** Le jeu ne dessine un personnage que si **sa case** est à l'écran, et il place cette case
+  à l'écran à l'étage de la case, pas à celui du personnage (vérifié : `FBORenderCell.renderPlayer`,
+  `IsoObject.isOnScreen`, `IsoGridSquare.IsOnScreen`). Au-dessus de la rue, il n'y a pas de case à l'étage du
+  parachutiste : sa case est celle du sol (`IsoMovingObject.setCurrentSquareFromPosition` descend jusqu'à la
+  première case qui existe), placée plusieurs étages plus bas ; la caméra suit le personnage, donc la case du sol
+  sort de l'écran et le personnage disparaît, seule la voile reste (❌ vu en jeu en 0.1.3, de z = 8,6 à 4 environ).
+  Depuis la 0.1.4, le mod crée des cases vides (sans sol) autour de lui, à son étage et à celui du dessous
+  (`getCell():createNewGridSquare`, comme le jeu quand on construit en hauteur) : une case sans sol ne l'arrête
+  pas, le jeu cherche le sol plus bas (`IsoGameCharacter.getHeightAboveFloor`). Environ 100 cases par saut,
+  qui restent dans la carte comme les cases d'air autour des immeubles. ⏳ à revoir en jeu.
 - **La pose.** La variable d'animation `KP_Canopy` (vraie sous la voile) fait jouer les nœuds du mod
   (`media/AnimSets/player/idle`, `movement`, `falling`), priorité de condition 10 : une **image fixe** de
   l'animation du jeu `Bob_Idle_BarbellPress02` (développé à la barre), les deux bras tendus au-dessus de la tête.
@@ -249,7 +259,7 @@ entend l'ouverture, le vent et l'atterrissage.
 | Ouverture, descente, pilotage, pose des pieds au sol | le jeu du parachutiste | ✅ (banc) comme sa position, toujours décidée par son propre jeu |
 | Objet porté changé (plié → ouvert → à replier) | le **serveur** | ✅ (banc) vu par le parachutiste et par tous les autres |
 | Pas de dégâts de chute | le **serveur** | ✅ (banc) le serveur fait tomber sa propre copie du joueur, posée à l'étage entier ; il remet sa chute à zéro à chaque tic pendant la descente et 3 s après (sans cela : dégâts au sol, montré par le banc) |
-| Parachutiste visible en l'air, à la bonne hauteur | chaque joueur | ✅ (banc) cases créées en l'air autour de lui (le jeu retire du monde un joueur au-dessus d'une case inexistante), hauteur exacte tenue (le jeu n'envoie que l'étage entier) |
+| Parachutiste visible en l'air, à la bonne hauteur | chaque joueur | ✅ (banc) cases créées en l'air autour de lui, chez lui (sinon le jeu ne le dessine plus, 0.1.4) et chez les autres (le jeu retire du monde un joueur au-dessus d'une case inexistante), hauteur exacte tenue (le jeu n'envoie que l'étage entier) |
 | Voile, pose bras tendus, sons | chaque joueur | ✅ (banc) chacun les fait lui-même d'après l'état relayé par le serveur (variables de la pose `KP_Canopy` et `KP_CanopyGrip` posées sur la copie du parachutiste ; voile qui retombe éclairée par le toit où il s'est posé) ; sons locaux (`playSoundImpl`), jamais en double |
 | Reconnexion en l'air | le jeu du joueur + le serveur | ✅ (banc) reposé au sol à la verticale, sans dégâts ; la voile devient « à replier » |
 | Messages forgés | le serveur | ✅ (banc) vérifiés (objet porté sur le serveur, distance, cadence, voile du bon joueur) |
@@ -395,6 +405,7 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_Idle_Barbel
 | Lumière d'une case pour un joueur ; case d'une pièce | `IsoGridSquare.getLightLevel` (`lighting[i].lightInfo`), `isInARoom` (`getRoom`, pièces de joueur) |
 | Geste du repliage : `PutInBag` (sac ouvert en main, bruit `CraftPackUnpack`) ; `MakeSheetSlingBag` et `Making` mettent une pièce de métal en main | `media/scripts/generated/timedactions.txt`, `recipes_sleepingbags_and_tents.txt` (`PackTent`, `PackSleepingBag`) |
 | Joueur distant retiré du monde sans case ; position à l'étage entier | `PlayerPacket.processClient` (recherche 01 § 3.3, Dragon Bloodline) |
+| Un personnage n'est dessiné que si sa case est à l'écran (calculé à l'étage de la case) et éclairée ; sa case : celle de son étage, sinon la première qui existe en dessous ; case créée en hauteur : rangée dans son morceau de carte (étages agrandis), lumière lue à chaque image ; hauteur au-dessus du sol cherchée en descendant | `FBORenderCell.renderPlayer`, `IsoObject.isOnScreen`, `IsoGridSquare.IsOnScreen`, `getLightInfo` / `cacheLightInfo`, `IsoMovingObject.setCurrentSquareFromPosition`, `IsoCell.createNewGridSquare` / `ConnectNewSquare`, `IsoChunk.setSquare` / `setMinMaxLevel`, `IsoGameCharacter.getHeightAboveFloor` |
 | Objet porté : vêtement au dos, échange sur le serveur, `setWornItem` → `syncClothing` envoyé à tous | `ISClothingExtraAction:complete`, `IsoGameCharacter.setWornItem`, `IsoPlayer.syncClothing` (recherche 02 § 2) |
 | Recette : clés, `flags[IsEmpty;IsNotWorn]`, 15 sacs à dos, durée affichée = time / 10 | `recipes_tailoring_leatherAndHide.txt`, `InputScript`, `ISCraftRecipeInfoBox.lua` (recherche 02 § 1) |
 | Touche K libre | `media/lua/shared/keyBinding.lua` |
@@ -445,7 +456,8 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_Idle_Barbel
 
 Premier test : 0.1.1, 2026-11-29, solo, `-debug` (lignes `[KnoxParachute]` de `~/Zomboid/console.txt`, vidéo de
 l'écran ; la sauvegarde, en lecture seule, pour l'inventaire du personnage) ; résultats dans
-[CHANGELOG.md](CHANGELOG.md) (0.1.2). Les fichiers à lire après un test : `~/Zomboid/console.txt` (lignes
+[CHANGELOG.md](CHANGELOG.md) (0.1.2). Deuxième test : 0.1.3, le même jour (journal et vidéo, saut du parking
+vers la rue) ; résultats dans la 0.1.4. Les fichiers à lire après un test : `~/Zomboid/console.txt` (lignes
 `[KnoxParachute]` avec `-debug`).
 
 ### Droits

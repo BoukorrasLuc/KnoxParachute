@@ -306,11 +306,47 @@ function Client.slide(player, dx, dy)
     return bx, by
 end
 
+-- ---------------------------------------------------------------- rester visible en l'air
+-- Le jeu ne dessine un personnage que si SA CASE est à l'écran (FBORenderCell.renderPlayer, jeu 42.22.2 :
+-- getCurrentSquare() non nil, puis isOnScreen() → IsoGridSquare.IsOnScreen, calculé à l'étage de la CASE et
+-- pas à celui du personnage, puis getLightInfo non nil). Au-dessus de la rue, il n'existe pas de case à
+-- son étage : sa case est celle du sol (IsoMovingObject.setCurrentSquareFromPosition descend jusqu'à la
+-- première case qui existe), placée à l'écran autant d'étages plus bas. La caméra suit le personnage :
+-- au-dessus de 4 étages environ (selon le zoom), la case du sol sort de l'écran et le jeu ne dessine plus
+-- le personnage, seulement la voile (test en jeu de la 0.1.3 : invisible de z = 8,6 à 4 environ).
+-- On crée donc des cases vides (sans sol) autour de lui, à son étage et à celui du dessous (prêtes avant
+-- qu'il y descende : le jeu a le temps de calculer leur lumière), avec createNewGridSquare comme le jeu quand
+-- on construit en hauteur, et comme KP_View.lua pour les autres parachutistes. Une case sans sol ne l'arrête
+-- pas : le jeu cherche le sol plus bas (IsoGameCharacter.getHeightAboveFloor), comme pour les cases d'air qui
+-- entourent chaque immeuble. Les murs à sa hauteur restent vus (Client.slide : deux cases qui existent →
+-- isBlockedTo).
+local SHOW_R = 1                -- cases créées autour de lui : 3 × 3, à son étage et à celui du dessous
+function Client.keepVisible(player)
+    local zi = math.floor(player:getZ())
+    if zi < 1 then return end
+    local cell = getCell()
+    if not cell then return end
+    local fx, fy = math.floor(player:getX()), math.floor(player:getY())
+    local made = 0
+    for lz = math.max(1, zi - 1), zi do
+        for dx = -SHOW_R, SHOW_R do
+            for dy = -SHOW_R, SHOW_R do
+                if cell:getGridSquare(fx + dx, fy + dy, lz) == nil
+                    and cell:createNewGridSquare(fx + dx, fy + dy, lz, true) then
+                    made = made + 1
+                end
+            end
+        end
+    end
+    if made > 0 then Client.stats.squares = (Client.stats.squares or 0) + made end
+end
+
 -- ---------------------------------------------------------------- à chaque image, AVANT la chute du jeu
 function Client.control(player)
     local c = Client.c
     local dt = frameDt()
     if dt <= 0 then return end
+    Client.keepVisible(player)
     -- 1) vitesse de chute plafonnée (voir l'en-tête). Ce qu'on lit (v) est la vitesse laissée par le jeu à
     -- l'image précédente ; juste après nous, le jeu y ajoutera g × dt. Sous la voile ouverte, on la remet
     -- à « cap » : le jeu la porte à cap + g × dt, toujours sous 1,75 (KP.capFor).
@@ -521,8 +557,10 @@ local function onTick()
                 end
             end
             if not c.hard then lockPose(player, true) end   -- le jeu peut les remettre à zéro (changement d'état)
-            KP.logEvery("descent", 1000, string.format("under canopy: z=%.2f, %.2f above floor, fall speed %.2f, glide %.2f tiles/s, phase %s",
-                z, player:getHeightAboveFloor(), player:getLastFallSpeed(), math.sqrt(c.vx * c.vx + c.vy * c.vy), c.phase))
+            local sq = player:getCurrentSquare()
+            KP.logEvery("descent", 1000, string.format("under canopy: z=%.2f, %.2f above floor, fall speed %.2f, glide %.2f tiles/s, phase %s, drawn from square z=%s (air squares created: %d)",
+                z, player:getHeightAboveFloor(), player:getLastFallSpeed(), math.sqrt(c.vx * c.vx + c.vy * c.vy), c.phase,
+                sq and tostring(sq:getZ()) or "none", Client.stats.squares or 0))
         end
         return
     end

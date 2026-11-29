@@ -55,7 +55,11 @@ return function(o)
                 lit = c.sqKind                               -- la case qui l'éclaire
             end
         end
+        -- chez A, A est dessiné si sa case courante est à son étage (FBORenderCell.renderPlayer → IsoGridSquare.IsOnScreen,
+        -- calculé à l'étage de la case ; test en jeu de la 0.1.3) ; chez B, si sa copie est dans le monde (inWorld)
+        local asq = la:getCurrentSquare()
         table.insert(seen, { t = H.now, inWorld = ra and ra._inWorld, z = ra and ra._z, x = ra and ra._x, y = ra and ra._y,
+                             aGap = asq and (la._z - asq._z) or 99,
                              az = la._z, ax = la._x, ay = la._y, canopyVar = ra and ra._vars.KP_Canopy == true,
                              drawn = canopyNear or #frame.draws2D > 0, aOpen = la._vars.KP_Canopy == true, lit = lit,
                              grip = ra and ra._vars.KP_CanopyGrip })
@@ -103,8 +107,13 @@ return function(o)
     local frames, inWorld, zok, drawn, pose, maxDz, darkLit, lit3D, gripOk = 0, 0, 0, 0, 0, 0, 0, 0, 0
     local firstOpen
     local dzs = {}
+    local aHidden, aMaxGap = 0, 0
     for _, f in ipairs(seen) do
         if f.aOpen then firstOpen = firstOpen or f.t end
+        if firstOpen and f.aOpen and f.t > firstOpen + 50 then
+            if f.aGap > aMaxGap then aMaxGap = f.aGap end
+            if f.aGap >= 1 then aHidden = aHidden + 1 end
+        end
         if firstOpen and f.aOpen and f.t > firstOpen + 600 and f.az > 0.3 then
             frames = frames + 1
             if f.inWorld then inWorld = inWorld + 1 end
@@ -129,6 +138,7 @@ return function(o)
     table.sort(dzs)
     local medDz = dzs[floor(#dzs / 2) + 1] or 0
     H:check(la._x < 12608, string.format("A n'a pas quitté les cases du parking (x = %.1f) : test des cases créées inutile", la._x))
+    H:check(aHidden == 0, string.format("chez A, A n'est pas dessiné sur %d images : sa case est jusqu'à %.2f étage(s) sous lui (test en jeu 0.1.3)", aHidden, aMaxGap))
     H:check(inWorld / frames >= 0.97, string.format("chez B, A retiré du monde sur %d images / %d (case manquante)", frames - inWorld, frames))
     H:check(zok / frames >= 0.95, string.format("chez B, A à la bonne place (±%.2f étage, ±%.1f case) sur %d images / %d seulement (écart de hauteur max %.2f)", zTol, xyTol, zok, frames, maxDz))
     H:check(drawn / frames >= 0.95, string.format("chez B, voile dessinée sur %d images / %d", drawn, frames))
