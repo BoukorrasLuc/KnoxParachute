@@ -52,7 +52,7 @@ local function codeChecks(root)
     end
     -- méthodes connues : déclarations Umbrella (Java et Lua du jeu) + Lua du jeu (options de mod)
     local known, haveUmbrella = {}, false
-    local umbrella = (os.getenv("HOME") or "") .. "/Documents/Dev/Repo/Projet/RetroRayGun/tools/Umbrella/library"
+    local umbrella = (os.getenv("HOME") or "") .. "/Documents/Dev/Repo/Projet/KnoxVisitor-RayGun/tools/Umbrella/library"
     local p = io.popen('grep -rhoE "function [A-Za-z_.]+[:.]([A-Za-z_][A-Za-z0-9_]*)\\(" "' .. umbrella .. '" 2>/dev/null')
     for line in p:lines() do
         local m = line:match("[:.]([%a_][%w_]*)%($")
