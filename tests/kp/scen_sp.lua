@@ -645,6 +645,16 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
                              "IGUI_KP_NotFalling", "IGUI_KP_NoParachute", "IGUI_KP_Refused", "IGUI_KP_PutDown" }) do
             need(T[k], lang .. " : " .. k)
         end
+        -- le jeu vouvoie le joueur (0.1.5) : aucun « tu, te, toi, ton, ta, tes, t' » dans les textes français
+        if lang == "FR" then
+            for k, v in pairs(T) do
+                local low = " " .. v:lower():gsub("<br>", " ") .. " "
+                for _, w in ipairs({ "tu", "te", "toi", "ton", "ta", "tes" }) do
+                    need(not low:find("[%s%p]" .. w .. "[%s%p]"), "FR : " .. k .. " tutoie le joueur (" .. w .. ")")
+                end
+                need(not low:find("[%s%p]t'"), "FR : " .. k .. " tutoie le joueur (t')")
+            end
+        end
     end
     -- nœuds d'animation : pose sous la voile = image fixe de Bob_Idle_BarbellPress02 (bras tendus au-dessus de la
     -- tête), choisie par la variable KP_CanopyGrip, dans les états principaux et dans les sous-états des mains

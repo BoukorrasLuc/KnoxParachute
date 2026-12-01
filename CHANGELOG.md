@@ -2,6 +2,41 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.5 — 2026-12-01
+
+**Le parachute entre dans la série Knox Visitor, et le jeu vouvoie.** Le 01/12/2026, le joueur a validé l'histoire de
+la série Knox Visitor (relecture de la bible, décisions 1A 2A 3A 4C 5A). Knox Parachute en est le cinquième mod : le
+parachute de l'armée, sans texte d'histoire dans le jeu, qui marche seul. Seuls des textes changent ; le code, les
+objets, leurs noms, les clés de traduction et le butin ne changent pas.
+
+- **Vouvoiement**, comme le jeu (il dit « vous » partout, jamais « tu ») :
+  - `Tooltip_KP_Parachute` : « Sautez d'un toit : la voile s'ouvre toute seule quand vous tombez avec au moins
+    2 étages de vide sous vous… touches de déplacement pour vous diriger. » ;
+  - `Tooltip_KP_ParachuteDeployed` : « …retirez-la et repliez-la (Couture 2). » ;
+  - `Tooltip_KP_ParachuteUsed` : « Repliez-la pour pouvoir vous en resservir… » ;
+  - `IGUI_KP_Landed` : « Atterrissage réussi. Repliez le parachute (Couture 2). » ;
+  - `UI_KP_KeyOpen_tooltip` : « …(au moins 1,5 étage de vide sous vous)… ».
+  L'anglais ne change pas.
+- **Nouvelle section « La série Knox Visitor »** dans le README (avant « Installer ») et dans `workshop.txt` (avant
+  « Compatibility »), la même mot pour mot que dans Knox Retro Ray Gun, Knox Ray Saber et Knox Ray Generator : la
+  phrase de la série (« Dans les années 50, les revues pulp et la télé pour enfants promettaient… », **cinq mods**),
+  un paragraphe sur les vrais objets, et un tableau promesse / vrai objet / version humaine / mod / comment l'obtenir,
+  où la ligne de Knox Parachute dit : « à coudre, ou à trouver dans les surplus de l'armée ». Ensuite, un paragraphe
+  propre à ce mod : ce n'est pas une copie d'un objet des visiteurs, et il n'a pas encore de lien en jeu avec les
+  autres mods.
+- README : la phrase d'introduction renvoie à la série ; ligne de version ; source « Histoire de la série » ; noms
+  longs dans « Mods étudiés ».
+- Banc : `tests/kp/scen_sp.lua` (étape n) vérifie aussi le vouvoiement (aucun « tu, te, toi, ton, ta, tes, t' » dans
+  les textes français) ; essayé : il attrape l'ancienne infobulle.
+
+Tests :
+- ✅ bancs hors jeu : solo `tests/sim_kp.lua` (25 scénarios), multijoueur `tests/sim_mp.lua` (13 étapes) et
+  `--selftest` (18 versions cassées, toutes attrapées) : OK ; `kahlua_limits.py` 0 fonction au-dessus de 200
+  locales ; `check_readme` 0 erreur ; JSON lus, mêmes clés en FR et en EN.
+- ⏳ en jeu : les textes vouvoyés (infobulles du parachute, message d'atterrissage, touche dans Options > Mods), et
+  tout ce qui attendait déjà la 0.1.4 (personnage visible pendant toute la descente, pliage, saut de nuit,
+  multijoueur).
+
 ## 0.1.4 — 2026-11-29
 
 **Le personnage reste visible pendant toute la descente.** Au deuxième test en jeu, au-dessus de la rue, on ne

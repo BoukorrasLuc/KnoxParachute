@@ -4,11 +4,13 @@
 
 Un parachute à porter sur le dos : tu sautes du toit d'un immeuble, la voile s'ouvre, tu te diriges avec
 les touches de déplacement et tu te poses au sol sans une égratignure. On le trouve (rarement) dans le
-matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu.
+matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu. Il fait partie de la
+[série Knox Visitor](#la-série-knox-visitor), et marche seul.
 
-Version **0.1.4** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
+Version **0.1.5** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
 0.1.1 saut, descente, pilotage et atterrissage ✅ ; 0.1.3 voile vert armée, deux bras levés, voile qui retombe
-bien éclairée ✅ ; la 0.1.4 corrige le personnage invisible haut au-dessus de la rue, ⏳ à revoir en jeu) · solo et multijoueur (serveur dédié et « Héberger » ;
+bien éclairée ✅ ; la 0.1.4 corrige le personnage invisible haut au-dessus de la rue, ⏳ à revoir en jeu ; la 0.1.5
+change seulement des textes, ⏳) · solo et multijoueur (serveur dédié et « Héberger » ;
 multijoueur pas encore testé en jeu).
 Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
 L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -35,6 +37,25 @@ c'est ton personnage, les deux bras tendus au-dessus de la tête).*
 *La « respiration » de la voile (6 images de 0,42 s en boucle) ; à l'ouverture, 3 images la montrent se
 gonfler.*
 </details>
+
+## La série Knox Visitor
+
+Dans les années 50, les revues pulp et la télé pour enfants promettaient des pistolets à rayons, des sabres à rayons et l'énergie sans fin. Des bricoleurs en ont monté des copies qui marchent à moitié. Le 4 juillet 1993 au soir, quelque chose est tombé dans le comté de Knox avec les vrais. La série compte **cinq mods** ; chacun marche seul.
+
+Les vrais objets, faits par les visiteurs, sont dans le mod **Knox Visitor** ([fb1cc8d3/KnoxVisitor](https://github.com/fb1cc8d3/KnoxVisitor)), au site du crash : ils ne s'usent pas et se rechargent seuls. Les copies humaines n'ont pas été faites d'après eux : des bricoleurs les ont montées d'après les mêmes promesses des années 50, bien avant le 4 juillet 1993. Elles demandent des cellules et s'usent.
+
+| La promesse des années 50 | Le vrai objet, fait par les visiteurs (Knox Visitor) | La version humaine | Mod (dépôt) | Comment l'obtenir |
+|---|---|---|---|---|
+| le pistolet à rayons (revue pulp de 1954, télé pour enfants) | **Rayon du Visiteur** | **Pistolet à rayons rétro**, à l'émail rouge passé | **Knox Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
+| le sabre à rayons (couvertures pulp) | **Lame du Visiteur** | **Sabre à rayons**, à lame blanc chaud | **Knox Ray Saber** ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
+| l'énergie sans fin (revue de bricolage) | **Cœur du Visiteur**, un seul par monde | **Générateur à rayons**, rouge et chrome | **Knox Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
+| — | — | **Parachute** | **Knox Parachute** ([fb1cc8d3/KnoxParachute](https://github.com/fb1cc8d3/KnoxParachute)) | à coudre, ou à trouver dans les surplus de l'armée |
+
+**Ce mod fait le parachute** : un parachute de l'armée, à coudre ou à trouver dans les surplus. Ce n'est pas une
+copie d'un objet des visiteurs, et il n'a aucun texte de l'histoire dans le jeu.
+
+**Chaque mod marche seul** : Knox Parachute n'a besoin d'aucun des quatre autres. Il n'a pas encore de lien en jeu
+avec eux : les installer ensemble ne change rien au parachute.
 
 ## Installer
 
@@ -428,7 +449,7 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_Idle_Barbel
 | Mod | Ce qui a servi |
 |---|---|
 | **Dragon Bloodline** (même auteur, dépôt privé) | toutes les méthodes du multijoueur (messages avec appel direct en solo, serveur, cases créées en l'air, hauteur tenue, pose par variable d'animation, chute remise à zéro sur le serveur, reconnexion en l'air), dessin `Render3DItem` avec préchargement, écriture des `.glb` et `.png` en Python, banc multijoueur (`tests/kp/strict.lua`, `util.lua`, `net.lua` en sont copiés) |
-| Retro Ray Gun, Plasma Saber (même auteur) | syntaxe des objets, recettes, traductions JSON, options de partie, butin, sons en boucle, testés en jeu |
+| Knox Retro Ray Gun, Knox Ray Saber (alors appelé Plasma Saber), même auteur | syntaxe des objets, recettes, traductions JSON, options de partie, butin, sons en boucle, testés en jeu |
 | Workshop 3816856700 | étudié pour la recherche 01 : remise à zéro de la chute sur le serveur |
 | Workshop 3610005735 (ALICE Gear), 3470422050 (KATTAJ1), 3521263771 | étudiés pour la recherche 02 : emplacements de corps à soi, noms de `ClothingItem` |
 
@@ -451,6 +472,10 @@ n'est copié. La pose utilise une animation du jeu par son nom (`Bob_Idle_Barbel
 - [docs/recherche/02_objet_recette_voile.md](docs/recherche/02_objet_recette_voile.md) : l'objet porté, la recette,
   les trois états, la voile en 3D vue par tous, le butin, les sons.
 - [docs/plan.md](docs/plan.md) : le plan technique de la 0.1 et ses écarts avec les recherches.
+- **Histoire de la série** (01/12/2026) : la bible de l'histoire de la série Knox Visitor et sa relecture, faites
+  par des agents et validées par le joueur (hors dépôt). Elles fixent la place de ce mod dans la série (le
+  parachute de l'armée, sans texte d'histoire dans le jeu) et le vouvoiement des textes en français, comme le jeu.
+  Les textes de la 0.1.5 en viennent.
 
 ### Tests en jeu
 
