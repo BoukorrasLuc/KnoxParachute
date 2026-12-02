@@ -572,6 +572,15 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
     else
         need(false, CI .. ".xml ou fileGuidTable.xml manque")
     end
+    -- 0.1.7 : le numéro écrit dans console.txt (KP.VERSION) suit mod.info (il était resté à 0.1.4 en 0.1.5 et 0.1.6)
+    local infoPath, corePath = media:gsub("/media$", "") .. "/mod.info", media .. "/lua/shared/KnoxParachute/KP_Core.lua"
+    if U.exists(infoPath) and U.exists(corePath) then
+        local mv = U.readFile(infoPath):match("modversion=([%d%.]+)")
+        local cv = U.readFile(corePath):match('KP%.VERSION = "([%d%.]+)"')
+        need(mv and cv == mv, "KP.VERSION (" .. tostring(cv) .. ") = modversion de mod.info (" .. tostring(mv) .. ")")
+    else
+        need(false, "mod.info ou KP_Core.lua manque")
+    end
     -- recettes
     local sew, repack = recipes.KP_SewParachute, recipes.KP_RepackParachute
     need(sew and repack, "les deux recettes")

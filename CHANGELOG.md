@@ -2,6 +2,18 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.7 — 2026-12-02
+
+**Le bon numéro de version dans le journal.** La ligne `[KnoxParachute] player created … (mode sp, mod 0.1.4)` de
+`console.txt` disait encore « 0.1.4 » en 0.1.5 et 0.1.6 : `KP.VERSION` (`KP_Core.lua`) n'avait pas suivi `mod.info`.
+Vu dans le journal de l'essai de Knox Visitor du 02/12/2026. Rien d'autre ne change.
+
+Banc : `tests/sim_kp.lua`, scénario « n », vérifie maintenant que `KP.VERSION` est égal au `modversion` de `mod.info`
+(il échouait avant la correction : « KP.VERSION (0.1.4) = modversion de mod.info (0.1.6) »).
+
+En jeu :
+- ⏳ `console.txt` : la ligne `player created` dit « mod 0.1.7 ».
+
 ## 0.1.6 — 2026-12-02
 
 **Les zombies au sac ALICE lâchent de nouveau leur sac, pas un parachute.** Trouvé par l'étude du pilote de Knox
