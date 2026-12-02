@@ -7,10 +7,11 @@ les touches de déplacement et tu te poses au sol sans une égratignure. On le t
 matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu. Il fait partie de la
 [série Knox Visitor](#la-série-knox-visitor), et marche seul.
 
-Version **0.1.5** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
+Version **0.1.6** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
 0.1.1 saut, descente, pilotage et atterrissage ✅ ; 0.1.3 voile vert armée, deux bras levés, voile qui retombe
 bien éclairée ✅ ; la 0.1.4 corrige le personnage invisible haut au-dessus de la rue, ⏳ à revoir en jeu ; la 0.1.5
-change seulement des textes, ⏳) · solo et multijoueur (serveur dédié et « Héberger » ;
+change seulement des textes, ⏳ ; la 0.1.6 corrige des zombies qui lâchaient un parachute au lieu de leur sac ALICE,
+⏳) · solo et multijoueur (serveur dédié et « Héberger » ;
 multijoueur pas encore testé en jeu).
 Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
 L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -266,7 +267,10 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
   pendant une descente.
 - **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé ; cinq nœuds d'animation ajoutés
   (attente, déplacement, chute, et les sous-états des deux mains ; ils ne jouent que si `KP_Canopy` est vraie) ;
-  quatre listes de butin de l'armée complétées.
+  quatre listes de butin de l'armée complétées ; un vêtement ajouté (`KP_ParachutePack`, l'aspect du sac ALICE).
+- **Avant la 0.1.6**, le parachute reprenait le vêtement du sac ALICE du jeu : les zombies qui portent ce sac
+  (campeurs, soldats en tenue du désert) pouvaient lâcher un parachute prêt à servir au lieu du sac. Corrigé : ils
+  lâchent de nouveau leur sac ALICE ⏳.
 - **Mods en conflit connus** : aucun connu. Un mod qui change la chute du jeu ou l'emplacement « dos » pourrait
   gêner ⏳.
 
@@ -401,13 +405,15 @@ Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le co
 
 Aucune : la voile 3D, les icônes, l'affiche et les sons sont générés par les scripts du dépôt
 (`make_canopy.py`, `make_assets.py`). Le parachute porté utilise le modèle et la texture du sac ALICE **du jeu**
-par leur nom (`ClothingItem = Bag_ALICEpack`, `WorldStaticModel = ALICE_Pack_Ground`) : aucun fichier du jeu
-n'est copié. La pose utilise une animation du jeu par son nom (`Bob_Idle_BarbellPress02`, une image fixe).
+par leur chemin, dans un vêtement à lui (`KP_ParachutePack.xml`, depuis la 0.1.6), et le modèle au sol par son nom
+(`WorldStaticModel = ALICE_Pack_Ground`) : aucun fichier du jeu n'est copié. La pose utilise une animation du jeu par son nom (`Bob_Idle_BarbellPress02`, une image fixe).
 
 ### Code du jeu (42.22.2)
 
 | Comportement | Vérifié dans |
 |---|---|
+| Un `ClothingItem` n'est relié qu'à **un** objet, le dernier lu (une `HashMap`) : c'est lui qu'un zombie lâche à sa mort pour ce vêtement. D'où le vêtement à soi de la 0.1.6 | `ScriptManager.createClothingItemMap` (`projectzomboid.jar`, désassemblé) ; seul `Base.Bag_ALICEpack` utilise `Bag_ALICEpack` dans le jeu (`media/scripts/generated/items/container.txt` l. 193) ; tenues `Camper`, `ArmyCamoDesert`, `TutorialDad` (`media/clothing/clothing.xml`) |
+| Un mod ajoute un vêtement par son `fileGuidTable.xml` (fusionné avec celui du jeu) | `ZomboidFileSystem.loadFileGuidTable` (dossier commun et dossier de version de chaque mod, `FileGuidTable.mergeFrom`) ; format : `media/fileGuidTable.xml` et `media/clothing/clothingItems/Bag_ALICEpack.xml` du jeu |
 | Chute : gravité, descente, atterrissage, `DoLand` ; seuils 1,871 / 2,236 / 5,917 | `IsoGameCharacter.updateFalling`, `DoLand`, `FallingConstants` (recherche 01 § 1.1-1.3) |
 | Ordre d'une image : `OnPlayerUpdate` avant la chute, `OnTick` après | `IsoPlayer.updateInternal1/2`, `IsoGameCharacter.updateInternal` (recherche 01 § 1.1) |
 | Durée de l'image de la chute | `GameTime.getTimeDelta` |

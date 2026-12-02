@@ -14,8 +14,12 @@
     3. ParachuteUsed         : après l'atterrissage, voile en vrac dans l'inventaire (objet normal, il ne se
                                porte pas) : la recette « Replier le parachute » le rend utilisable.
 
-    Apparence : le sac ALICE du jeu, par son nom (ClothingItem = Bag_ALICEpack : maillage et texture du
-    jeu ; WorldStaticModel = ALICE_Pack_Ground, cherché dans le module Base). Rien de copié.
+    Apparence : le sac ALICE du jeu (maillage et texture du jeu, par leur chemin ; WorldStaticModel =
+    ALICE_Pack_Ground, cherché dans le module Base). Rien de copié. Depuis la 0.1.6, le vêtement a SON
+    ClothingItem, KP_ParachutePack (media/clothing/clothingItems/KP_ParachutePack.xml + media/fileGuidTable.xml,
+    GUID à lui) : avant, il reprenait Bag_ALICEpack, et le jeu ne relie un ClothingItem qu'à UN objet, le dernier
+    lu (ScriptManager.createClothingItemMap : HashMap.put, le dernier gagne). Les zombies dont la tenue porte le
+    sac ALICE (Camper, ArmyCamoDesert, TutorialDad) lâchaient alors un parachute prêt à servir au lieu du sac.
     Poids : 6 (porté : x 0,3 = 1,8, defines.lua EquippedOrWornEncumbranceMultiplier) ; en vrac : 7.
     Icônes : media/textures/Item_KP_*.png (make_assets.py).
 */
@@ -32,7 +36,7 @@ module KnoxParachute
         BodyLocation = base:back,
         BloodLocation = Bag,
         CanHaveHoles = false,
-        ClothingItem = Bag_ALICEpack,
+        ClothingItem = KP_ParachutePack,
         WorldStaticModel = ALICE_Pack_Ground,
         ReplaceInPrimaryHand = Bag_ALICEpack_RHand holdingbagright,
         ReplaceInSecondHand = Bag_ALICEpack_LHand holdingbagleft,
@@ -50,7 +54,7 @@ module KnoxParachute
         BodyLocation = base:back,
         BloodLocation = Bag,
         CanHaveHoles = false,
-        ClothingItem = Bag_ALICEpack,
+        ClothingItem = KP_ParachutePack,
         WorldStaticModel = ALICE_Pack_Ground,
         ReplaceInPrimaryHand = Bag_ALICEpack_RHand holdingbagright,
         ReplaceInSecondHand = Bag_ALICEpack_LHand holdingbagleft,

@@ -549,6 +549,29 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
     need(items[PACKED] and items[OPEN] and items[USED], "les trois objets du parachute")
     need(items[PACKED] and items[PACKED].keys.BodyLocation == "base:back" and items[PACKED].keys.ItemType == "base:clothing", "Parachute : vêtement porté au dos")
     need(items[USED] and items[USED].keys.ItemType == "base:normal" and not items[USED].keys.BodyLocation, "ParachuteUsed : objet normal, pas porté")
+    -- 0.1.6 : un ClothingItem à KP. Le jeu relie chaque ClothingItem à UN seul objet, le dernier lu
+    -- (ScriptManager.createClothingItemMap) : avec Bag_ALICEpack, les zombies au sac ALICE lâchaient un parachute.
+    local CI = "KP_ParachutePack"
+    for _, it in ipairs({ PACKED, OPEN }) do
+        local ci = items[it] and items[it].keys.ClothingItem
+        need(ci == CI, it .. " : ClothingItem = " .. CI .. " (trouvé " .. tostring(ci) .. ")")
+    end
+    local ciPath = media .. "/clothing/clothingItems/" .. CI .. ".xml"
+    local gtPath = media .. "/fileGuidTable.xml"
+    if U.exists(ciPath) and U.exists(gtPath) then
+        local x, gt = U.readFile(ciPath), U.readFile(gtPath)
+        local guid = x:match("<m_GUID>([%x%-]+)</m_GUID>")
+        need(guid and #guid == 36, CI .. ".xml : un GUID")
+        need(guid and gt:match("<path>media/clothing/clothingItems/" .. CI .. "%.xml</path>%s*<guid>" .. guid:gsub("%-", "%%-") .. "</guid>"),
+            "fileGuidTable.xml : le chemin de " .. CI .. ".xml avec le même GUID")
+        need(guid ~= "8b3f943c-e903-431b-bf8d-8f2eb86c9ef3", CI .. " : pas le GUID du sac ALICE du jeu")
+        need(x:match("<m_MaleModel>skinned\\backpacks\\m_alice_pack</m_MaleModel>") and x:match("<textureChoices>clothes\\bag\\alicepack_green</textureChoices>"),
+            CI .. ".xml : maillage et texture du sac ALICE du jeu (même aspect)")
+        local gameGT = S.GAME .. "/media/fileGuidTable.xml"
+        if guid and U.exists(gameGT) then need(not U.readFile(gameGT):find(guid, 1, true), CI .. " : GUID déjà pris par le jeu") end
+    else
+        need(false, CI .. ".xml ou fileGuidTable.xml manque")
+    end
     -- recettes
     local sew, repack = recipes.KP_SewParachute, recipes.KP_RepackParachute
     need(sew and repack, "les deux recettes")

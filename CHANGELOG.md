@@ -2,6 +2,33 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.6 — 2026-12-02
+
+**Les zombies au sac ALICE lâchent de nouveau leur sac, pas un parachute.** Trouvé par l'étude du pilote de Knox
+Visitor (02/12/2026), vérifié dans le code du jeu. Le jeu relie chaque vêtement (`ClothingItem`) à **un seul**
+objet, le dernier lu (`ScriptManager.createClothingItemMap` : `HashMap.put`, le dernier gagne). C'est cet objet
+qu'un zombie lâche à sa mort quand sa tenue porte ce vêtement. Or le parachute plié et le parachute ouvert
+reprenaient le vêtement du sac ALICE du jeu (`ClothingItem = Bag_ALICEpack`) : avec le mod, les zombies dont la
+tenue porte le sac ALICE (`Camper`, `ArmyCamoDesert`, `TutorialDad` dans `media/clothing/clothing.xml`) pouvaient
+lâcher un parachute prêt à servir au lieu du sac.
+
+- **Un vêtement à soi** : `media/clothing/clothingItems/KP_ParachutePack.xml`, avec le maillage et la texture du sac
+  ALICE du jeu (par leur chemin, rien de copié) et un GUID neuf, déclaré dans `media/fileGuidTable.xml` (le jeu
+  fusionne celui de chaque mod : `ZomboidFileSystem.loadFileGuidTable`).
+- `Parachute` et `ParachuteDeployed` : `ClothingItem = KP_ParachutePack`. L'aspect ne change pas.
+- Rien d'autre ne change : noms, recettes, butin, Lua, options.
+- Une sauvegarde en cours garde ses parachutes ; un parachute déjà porté garde le même aspect.
+- Banc `tests/sim_kp.lua`, scénario « scripts » : les deux objets portés ont `KP_ParachutePack`, le fichier existe,
+  son GUID est dans `fileGuidTable.xml`, il n'est pas celui du sac ALICE ni pris par le jeu, il garde le maillage
+  et la texture du sac ALICE. Une version cassée (retour à `Bag_ALICEpack`) fait bien échouer le banc.
+
+Tests hors jeu : `sim_kp.lua` OK, `sim_mp.lua` OK, `check_readme.py` 0 erreur.
+
+Tests en jeu :
+- ⏳ le parachute porté a toujours l'aspect du sac ALICE (personnage, et au sol) ;
+- ⏳ pas d'erreur de vêtement ou de GUID dans `console.txt` au chargement ;
+- ⏳ avec le mod actif, un zombie campeur ou soldat en tenue du désert qui portait un sac ALICE lâche un **sac ALICE**.
+
 ## 0.1.5 — 2026-12-01
 
 **Le parachute entre dans la série Knox Visitor, et le jeu vouvoie.** Le 01/12/2026, le joueur a validé l'histoire de
