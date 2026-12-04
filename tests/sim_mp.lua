@@ -59,8 +59,12 @@ local MUTATIONS = {
       { ["server/KnoxParachute/KP_Server.lua"] = { { "        p:setFallTime(0)\n        p:setLastFallSpeed(0)\n", "" } } },
       "chute" },
     { "les autres joueurs ne créent pas de cases en l'air",
-      { ["client/KnoxParachute/KP_View.lua"] = { { "                if cell:createNewGridSquare(fx + dx, fy + dy, zi, true) then made = made + 1 end", "" } } },
+      { ["client/KnoxParachute/KP_View.lua"] = { { "                sq = cell:createNewGridSquare(fx + dx, fy + dy, zi, true)", "                sq = nil" } } },
       "retiré du monde" },
+    -- 0.1.9 : cases d'air sans colonne en dessous (taches noires sur le sol, vues avec Dragon Bloodline 0.6.0)
+    { "cases d'air créées sans case en dessous (taches noires au sol)",
+      { ["shared/KnoxParachute/KP_Core.lua"] = { { "    if zi < 2 or cell:getGridSquare(x, y, zi - 1) ~= nil then return 0 end", "    if true then return 0 end" } } },
+      "sans case en dessous" },
     { "les autres joueurs ne tiennent pas la hauteur du parachutiste",
       { ["client/KnoxParachute/KP_View.lua"] = { { "                p:setZ(z)\n                p:setLastZ(z)\n", "" } } },
       "bonne place" },

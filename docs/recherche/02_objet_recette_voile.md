@@ -248,7 +248,7 @@ DBL `docs/modele3d.md` ; `DBL_Frames.txt:8-14`).
 
 ## 4. Butin (facultatif)
 
-Lancé : `python3 -I -B ~/.claude/skills/pz-mod-docs/scripts/pz_where.py --list …` (jeu 42.22.2) ✅ :
+Lancé : `pz_where.py --list …` (outil du skill `pz-mod-docs`, jeu 42.22.2) ✅ :
 
 | Liste | Où (pièces sur la carte) | Repère vanilla | Poids proposé |
 |---|---|---|---|

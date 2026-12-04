@@ -2,6 +2,26 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## Non publié
+
+Documentation et bancs d'essai seulement ; le mod ne change pas (toujours 0.1.9).
+
+- **README refait pour la sortie** : `README.md` en anglais et `README.fr.md` en français, courts ; le technique
+  (fonctionnement et preuves, où le trouver en détail, multijoueur, essais, sources, développer) passe dans `docs/`,
+  en français (index : `docs/README.md`). Historique des versions : ici seulement. Cartes « où trouver » et « où
+  sauter » refaites en deux langues (`ou_trouver.en.png`, `ou_sauter.en.png` pour le README anglais).
+- **Chances corrigées chez les prêteurs sur gages** : 0,4 à 0,7 % par meuble, et non 0,1 à 0,5 % (un meuble tire
+  l'une ou l'autre des deux listes : les chances s'additionnent ; la réserve « pawnshopstorage » manquait).
+- **Emplacement des dépôts de l'armée corrigé** : surtout au nord de Valley Station (le Knox Boundary Camp et
+  d'autres sites de l'armée), aussi près de Brandenburg et d'Echo Creek ; pas « surtout près du camp de Knox » (7
+  bâtiments sur 18 seulement y sont).
+- **Le lien avec Knox Visitor est maintenant écrit** (l'ancien README disait « aucun lien en jeu ») : si le site du
+  crash existe, le cadavre du zombie pilote porte un Parachute plié, et la voile du copilote, au point où mène sa
+  balise, est un Parachute à replier.
+- **Banc multijoueur** (`tests/sim_mp.lua --selftest`) : la version cassée « les autres joueurs ne créent pas de
+  cases en l'air » mise à jour pour le code de la 0.1.9 (elle finissait en « ÉCHEC »), et une de plus pour la
+  correction de la 0.1.9 (cases d'air sans case en dessous) : 18 versions cassées sur 18 attrapées.
+
 ## 0.1.9 — 04/12/2026
 
 **Plus de taches noires sur le sol en vol haut.** Vu en jeu avec Dragon Bloodline 0.6.0, qui crée les mêmes cases
