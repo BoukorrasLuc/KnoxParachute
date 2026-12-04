@@ -531,7 +531,7 @@ SC[#SC + 1] = { "m", "butin : listes de l'armée et option « multiplicateur de 
     H3:check(w3.ArmyBunkerStorage == 4, "multiplicateur 2 : " .. U.dump(w3))
 end }
 
-SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voile 3D, traductions, options, animations", function(o)
+SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voile 3D, traductions (8 langues), options, animations", function(o)
     local media = o.root:gsub("/lua$", "")
     local parsed = S.loadModScripts(media)
     local errs = {}
@@ -658,8 +658,28 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
         need(U.exists(media .. "/sound/" .. n .. ".wav"), "fichier " .. n .. ".wav")
     end
     need(soundsDef.KP_Wind and soundsDef.KP_Wind.keys.loop == "true", "KP_Wind en boucle")
-    -- traductions FR et EN
-    for _, lang in ipairs({ "FR", "EN" }) do
+    -- traductions : FR et EN, puis (décembre 2026) ES (copié dans ES_MX et ES_CL), PTBR, RU, CN ; chaque langue a
+    -- les mêmes clés que EN, fichier par fichier, et un Mod.json (description du mod.info) hors FR et EN
+    local LANGS = { "FR", "EN", "ES", "ES_MX", "ES_CL", "PTBR", "RU", "CN" }
+    local EN = {}
+    for _, f in ipairs({ "ItemName", "Tooltip", "Recipes", "Sandbox", "UI", "IG_UI" }) do
+        EN[f] = S.readJsonStrings(o.root .. "/shared/Translate/EN/" .. f .. ".json")
+    end
+    for _, lang in ipairs(LANGS) do
+        for f, ref in pairs(EN) do
+            local path = o.root .. "/shared/Translate/" .. lang .. "/" .. f .. ".json"
+            if U.exists(path) then
+                local tr = S.readJsonStrings(path)
+                for k in pairs(ref) do need(tr[k], lang .. "/" .. f .. " : clé absente " .. k) end
+                for k in pairs(tr) do need(ref[k], lang .. "/" .. f .. " : clé absente en EN " .. k) end
+            end
+        end
+        if lang ~= "FR" and lang ~= "EN" then
+            local mod = o.root .. "/shared/Translate/" .. lang .. "/Mod.json"
+            need(U.exists(mod) and U.readFile(mod):find('"description"', 1, true), lang .. " : Mod.json avec la description")
+        end
+    end
+    for _, lang in ipairs(LANGS) do
         local T = {}
         for _, f in ipairs({ "ItemName", "Tooltip", "Recipes", "Sandbox", "UI", "IG_UI" }) do
             local path = o.root .. "/shared/Translate/" .. lang .. "/" .. f .. ".json"

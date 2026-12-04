@@ -1,0 +1,5 @@
+{
+    "UI_KP_ModOptions": "Knox Parachute",
+    "UI_KP_KeyOpen": "Paracaídas: abrir la campana",
+    "UI_KP_KeyOpen_tooltip": "Al caer con un paracaídas plegado a la espalda: abre la campana (al menos 1.5 pisos de vacío debajo). Con la apertura automática (opción de mundo abierto), se abre sola a 2 pisos."
+}

@@ -1,0 +1,9 @@
+{
+    "Sandbox_KnoxParachute": "Knox Parachute",
+    "Sandbox_KnoxParachute_AutoOpen": "Apertura automática",
+    "Sandbox_KnoxParachute_AutoOpen_tooltip": "El paracaídas se abre solo en cuanto quien lo lleva cae con al menos 2 pisos de vacío debajo. Desmarcado: pulsa la tecla de apertura durante la caída (Opciones > Mods > Knox Parachute).",
+    "Sandbox_KnoxParachute_DescentSpeed": "Velocidad de descenso",
+    "Sandbox_KnoxParachute_DescentSpeed_tooltip": "Multiplica la velocidad de descenso bajo la campana. 1 = 1.3 pisos por segundo (unos 7 segundos desde la azotea de un edificio de 10 pisos). El mod siempre la limita para que el aterrizaje no haga daño.",
+    "Sandbox_KnoxParachute_LootMultiplier": "Multiplicador de botín del paracaídas",
+    "Sandbox_KnoxParachute_LootMultiplier_tooltip": "Multiplica la probabilidad de encontrar un paracaídas plegado en las tiendas de excedentes del ejército y en los almacenes militares. 0 = nunca (hay que coserlo), 1 = normal."
+}

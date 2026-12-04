@@ -1,0 +1,5 @@
+{
+    "UI_KP_ModOptions": "Knox Parachute",
+    "UI_KP_KeyOpen": "Paraquedas: abrir o velame",
+    "UI_KP_KeyOpen_tooltip": "Durante uma queda com um paraquedas dobrado nas costas: abre o velame (pelo menos 1.5 andar de vazio abaixo de você). Com a abertura automática (opção do sandbox), ele abre sozinho a 2 andares."
+}

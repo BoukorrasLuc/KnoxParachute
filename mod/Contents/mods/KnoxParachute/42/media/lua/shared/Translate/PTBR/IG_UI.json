@@ -1,0 +1,9 @@
+{
+    "IGUI_KP_Opened": "Velame aberto!",
+    "IGUI_KP_TooLow": "Baixo demais para abrir o paraquedas",
+    "IGUI_KP_NotFalling": "O paraquedas abre durante uma queda",
+    "IGUI_KP_NoParachute": "Você precisa de um paraquedas dobrado nas costas",
+    "IGUI_KP_Landed": "Pouso seguro. Dobre o paraquedas (Costura 2).",
+    "IGUI_KP_Refused": "O paraquedas não abriu",
+    "IGUI_KP_PutDown": "Colocado de volta no chão com cuidado"
+}

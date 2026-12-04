@@ -1,0 +1,5 @@
+{
+    "Tooltip_KP_Parachute": "Vai nas costas, no lugar de uma mochila.<br>Pule de um telhado: o velame abre sozinho quando você cai com pelo menos 2 andares de vazio abaixo (opção do sandbox), ou com a tecla definida em Opções > Mods > Knox Parachute.<br>Sob o velame: use as teclas de movimento para se guiar. Pouso suave.",
+    "Tooltip_KP_ParachuteDeployed": "Velame aberto. Já no chão, tire-o e dobre-o (Costura 2).",
+    "Tooltip_KP_ParachuteUsed": "O velame está todo embolado. Dobre-o para usar de novo: clique com o botão direito > Dobrar o Paraquedas (Costura 2, 30 segundos)."
+}

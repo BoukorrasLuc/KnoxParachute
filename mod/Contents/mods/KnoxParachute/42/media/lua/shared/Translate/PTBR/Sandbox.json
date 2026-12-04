@@ -1,0 +1,9 @@
+{
+    "Sandbox_KnoxParachute": "Knox Parachute",
+    "Sandbox_KnoxParachute_AutoOpen": "Abertura Automática",
+    "Sandbox_KnoxParachute_AutoOpen_tooltip": "O paraquedas abre sozinho assim que quem o usa cai com pelo menos 2 andares de vazio abaixo. Desmarcado: aperte a tecla de abertura durante a queda (Opções > Mods > Knox Parachute).",
+    "Sandbox_KnoxParachute_DescentSpeed": "Velocidade de Descida",
+    "Sandbox_KnoxParachute_DescentSpeed_tooltip": "Multiplica a velocidade de descida sob o velame. 1 = 1.3 andar por segundo (cerca de 7 segundos do telhado de um prédio de 10 andares). O mod sempre limita a velocidade para que o pouso continue sem dano.",
+    "Sandbox_KnoxParachute_LootMultiplier": "Multiplicador de Saque do Paraquedas",
+    "Sandbox_KnoxParachute_LootMultiplier_tooltip": "Multiplica a chance de encontrar um paraquedas dobrado em lojas de excedentes do Exército e depósitos do Exército. 0 = nunca (costure um), 1 = normal."
+}

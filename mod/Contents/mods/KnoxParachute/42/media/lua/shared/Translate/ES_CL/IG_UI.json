@@ -1,0 +1,9 @@
+{
+    "IGUI_KP_Opened": "¡Campana abierta!",
+    "IGUI_KP_TooLow": "Demasiado bajo para abrir el paracaídas",
+    "IGUI_KP_NotFalling": "El paracaídas se abre durante una caída",
+    "IGUI_KP_NoParachute": "Necesitas un paracaídas plegado a la espalda",
+    "IGUI_KP_Landed": "Aterrizaje sin daños. Pliega el paracaídas (Sastrería 2).",
+    "IGUI_KP_Refused": "El paracaídas no se abrió",
+    "IGUI_KP_PutDown": "Devuelto al suelo con suavidad"
+}

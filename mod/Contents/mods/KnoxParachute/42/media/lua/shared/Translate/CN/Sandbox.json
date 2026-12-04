@@ -1,0 +1,9 @@
+{
+    "Sandbox_KnoxParachute": "Knox Parachute",
+    "Sandbox_KnoxParachute_AutoOpen": "自动开伞",
+    "Sandbox_KnoxParachute_AutoOpen_tooltip": "只要佩戴者下落且下方至少有2层楼高的空间, 降落伞就会自动打开. 未勾选时: 下落时按下开伞键 (游戏选项 > 模组 > Knox Parachute).",
+    "Sandbox_KnoxParachute_DescentSpeed": "下降速度",
+    "Sandbox_KnoxParachute_DescentSpeed_tooltip": "伞下下降速度的倍率. 1 = 每秒1.3层楼 (从10层楼顶落地约7秒). 模组总会限制速度, 确保着陆无伤.",
+    "Sandbox_KnoxParachute_LootMultiplier": "降落伞物资倍率",
+    "Sandbox_KnoxParachute_LootMultiplier_tooltip": "按此倍率调整在军需用品店和军队仓库中找到折叠好的降落伞的几率. 0 = 从不 (需要自己缝制), 1 = 正常."
+}

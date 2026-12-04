@@ -1,0 +1,9 @@
+{
+    "Sandbox_KnoxParachute": "Knox Parachute",
+    "Sandbox_KnoxParachute_AutoOpen": "Автоматическое раскрытие",
+    "Sandbox_KnoxParachute_AutoOpen_tooltip": "Парашют раскрывается сам, как только его владелец падает и под ним не меньше 2 этажей пустоты. Если флажок снят: нажмите клавишу раскрытия во время падения («Настройки > Моды > Knox Parachute»).",
+    "Sandbox_KnoxParachute_DescentSpeed": "Скорость спуска",
+    "Sandbox_KnoxParachute_DescentSpeed_tooltip": "Умножает скорость спуска под куполом. 1 = 1.3 этажа в секунду (около 7 секунд с крыши 10-этажного здания). Мод всегда ограничивает её, чтобы приземление оставалось безвредным.",
+    "Sandbox_KnoxParachute_LootMultiplier": "Множитель добычи парашюта",
+    "Sandbox_KnoxParachute_LootMultiplier_tooltip": "Умножает шанс найти уложенный парашют в магазинах армейских излишков и на армейских складах. 0 = никогда (придётся сшить), 1 = обычно."
+}

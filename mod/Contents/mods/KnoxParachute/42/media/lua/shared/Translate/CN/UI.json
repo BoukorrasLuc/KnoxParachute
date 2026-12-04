@@ -1,0 +1,5 @@
+{
+    "UI_KP_ModOptions": "Knox Parachute",
+    "UI_KP_KeyOpen": "降落伞: 打开伞衣",
+    "UI_KP_KeyOpen_tooltip": "背着折叠好的降落伞下落时: 打开伞衣 (下方至少1.5层楼高). 开启自动开伞 (沙盒选项) 时, 会在2层楼高处自动打开."
+}

@@ -2,6 +2,37 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## Prochaine version — en préparation (branche `langues`, 04/12/2026)
+
+**Quatre langues de plus : espagnol, portugais du Brésil, russe et chinois simplifié.** Traductions faites par IA,
+annoncées comme telles sur la page Workshop (« corrections welcome ») ; `modversion` ne change pas encore.
+
+- `Translate/ES`, `PTBR`, `RU`, `CN` : les 25 textes des fichiers EN, mêmes paramètres (`%1`, `%%`) et
+  balises (`<br>`) ; les noms du jeu sont repris tels que le jeu les écrit dans chaque langue, par exemple
+  « Sastrería », « Costura », « Шитьё », « 缝纫 » (la compétence Couture du jeu), « tiendas de excedentes del ejército », « магазины армейских излишков », « 军需用品店 ». Registre du jeu : tutoiement en espagnol, « você » en portugais, vouvoiement en russe, point décimal
+  partout (le jeu écrit « 2.5 »), ponctuation demi-chasse en chinois comme le jeu. Le nom du mod reste en anglais.
+- `Translate/ES_MX`, `ES_CL` : copies de `ES`. Vérifié dans le jeu 42.22.2 : la langue de secours d'une langue est la
+  clé `base` de son `language.json` (`LanguageFile`, `Translator.forLanguageStack`) ; ES_MX et ES_CL n'en ont pas,
+  donc sans copie ces joueurs verraient l'anglais. Le russe n'est pas copié en ukrainien ni le chinois simplifié en
+  chinois traditionnel.
+- `Mod.json` (ES, PTBR, RU, CN et copies) : la description de la liste des mods est traduite
+  (`Translator.readModTranslation`, appelé à la lecture de chaque `mod.info`) ; sans clé `name`, le nom reste
+  « Knox Parachute ».
+- Polices : rien à livrer, le jeu prend ses polices russe et chinoise selon la langue (`TextManager.Init`). Sa police
+  chinoise (la même que pour le chinois traditionnel) n'a pas tous les caractères simplifiés : ceux qui manquent ne
+  s'affichent pas, exactement comme dans les textes chinois du jeu (aucun caractère du mod ne manque en plus).
+- Banc : `tests/kp/scen_sp.lua` (scénario « n ») vérifie maintenant 8 dossiers de langue : mêmes clés que EN fichier par fichier, noms, recettes, options, messages, et un `Mod.json` avec la description hors FR et EN.
+- README : section « Langues » et « Sources et outils » ; `mod/workshop.txt` : ligne « Languages: … ».
+
+Contrôles hors jeu : `check_translations.py . --game …` 0 erreur ; `lua tests/sim_kp.lua mod/Contents/mods/KnoxParachute/42/media/lua` OK ; `lua tests/sim_mp.lua mod/Contents/mods/KnoxParachute/42/media/lua` OK ; `check_readme.py` 0 erreur.
+
+### ⏳ À essayer en jeu
+
+1. Options > Langue > Español (España), puis Español (México) : noms, infobulles, menus et options de partie en
+   espagnol ; description traduite dans la liste des mods.
+2. Même chose en Português (Brasil), Russian et Chinese (Simplified) ; en chinois, des caractères peuvent manquer
+   (police du jeu), comme dans les menus du jeu.
+
 ## 0.1.7 — 2026-12-02
 
 **Le bon numéro de version dans le journal.** La ligne `[KnoxParachute] player created … (mode sp, mod 0.1.4)` de

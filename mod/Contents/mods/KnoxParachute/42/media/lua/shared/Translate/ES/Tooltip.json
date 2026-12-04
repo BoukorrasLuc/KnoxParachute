@@ -1,0 +1,5 @@
+{
+    "Tooltip_KP_Parachute": "Se lleva a la espalda, en lugar de una mochila.<br>Salta desde un tejado: la campana se abre sola cuando caes con al menos 2 pisos de vacío debajo (opción de mundo abierto), o con la tecla elegida en Opciones > Mods > Knox Parachute.<br>Bajo la campana: las teclas de movimiento sirven para dirigirte. Aterrizaje suave.",
+    "Tooltip_KP_ParachuteDeployed": "Campana abierta. Una vez en el suelo, quítatelo y pliégalo (Sastrería 2).",
+    "Tooltip_KP_ParachuteUsed": "La campana está hecha un lío. Pliégala para volver a usarla: clic derecho > Plegar el paracaídas (Sastrería 2, 30 segundos)."
+}

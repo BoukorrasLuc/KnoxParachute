@@ -1,0 +1,9 @@
+{
+    "IGUI_KP_Opened": "伞衣已打开!",
+    "IGUI_KP_TooLow": "高度太低, 无法打开降落伞",
+    "IGUI_KP_NotFalling": "降落伞只能在下落时打开",
+    "IGUI_KP_NoParachute": "背上需要一个折叠好的降落伞",
+    "IGUI_KP_Landed": "安全着陆. 请重新折叠降落伞 (缝纫 2).",
+    "IGUI_KP_Refused": "降落伞没有打开",
+    "IGUI_KP_PutDown": "已轻轻放回地面"
+}
