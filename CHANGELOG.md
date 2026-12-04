@@ -2,10 +2,12 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
-## Prochaine version — en préparation (branche `langues`, 04/12/2026)
+## 0.1.8 — 04/12/2026
+
+- `Translate/FR/Mod.json` : la description de la liste des mods en français aussi.
 
 **Quatre langues de plus : espagnol, portugais du Brésil, russe et chinois simplifié.** Traductions faites par IA,
-annoncées comme telles sur la page Workshop (« corrections welcome ») ; `modversion` ne change pas encore.
+annoncées comme telles sur la page Workshop (« corrections welcome »).
 
 - `Translate/ES`, `PTBR`, `RU`, `CN` : les 25 textes des fichiers EN, mêmes paramètres (`%1`, `%%`) et
   balises (`<br>`) ; les noms du jeu sont repris tels que le jeu les écrit dans chaque langue, par exemple

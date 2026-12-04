@@ -7,7 +7,7 @@ les touches de déplacement et tu te poses au sol sans une égratignure. On le t
 matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu. Il fait partie de la
 [série Knox Visitor](#la-série-knox-visitor), et marche seul.
 
-Version **0.1.7** · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
+Version **0.1.8** (quatre langues de plus) · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
 0.1.1 saut, descente, pilotage et atterrissage ✅ ; 0.1.3 voile vert armée, deux bras levés, voile qui retombe
 bien éclairée ✅ ; la 0.1.4 corrige le personnage invisible haut au-dessus de la rue, ⏳ à revoir en jeu ; la 0.1.5
 change seulement des textes, ⏳ ; la 0.1.6 corrige des zombies qui lâchaient un parachute au lieu de leur sac ALICE,
