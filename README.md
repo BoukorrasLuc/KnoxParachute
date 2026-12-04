@@ -7,11 +7,12 @@ les touches de déplacement et tu te poses au sol sans une égratignure. On le t
 matériel de l'armée, ou on le coud avec un sac à dos et des objets du jeu. Il fait partie de la
 [série Knox Visitor](#la-série-knox-visitor), et marche seul.
 
-Version **0.1.8** (quatre langues de plus) · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
+Version **0.1.9** (plus de taches noires sur le sol en vol haut) · jeu 42.22 et plus (bancs d'essai hors jeu sur 42.22.2 ; tests en jeu, en solo, le 2026-11-29 :
 0.1.1 saut, descente, pilotage et atterrissage ✅ ; 0.1.3 voile vert armée, deux bras levés, voile qui retombe
 bien éclairée ✅ ; la 0.1.4 corrige le personnage invisible haut au-dessus de la rue, ⏳ à revoir en jeu ; la 0.1.5
 change seulement des textes, ⏳ ; la 0.1.6 corrige des zombies qui lâchaient un parachute au lieu de leur sac ALICE,
-⏳ ; la 0.1.7 corrige le numéro de version écrit dans le journal, ⏳) · solo et multijoueur (serveur dédié et « Héberger » ;
+⏳ ; la 0.1.7 corrige le numéro de version écrit dans le journal, ⏳ ; la 0.1.9 corrige des taches noires sur le sol
+sous un parachutiste très haut, ⏳) · solo et multijoueur (serveur dédié et « Héberger » ;
 multijoueur pas encore testé en jeu).
 Identifiants : Mod ID `KnoxParachute` · Workshop ID : pas encore publié.
 L'état des tests de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -216,6 +217,12 @@ sol, les toits, les escaliers) est fait par le jeu lui-même.
   (`getCell():createNewGridSquare`, comme le jeu quand on construit en hauteur) : une case sans sol ne l'arrête
   pas, le jeu cherche le sol plus bas (`IsoGameCharacter.getHeightAboveFloor`). Environ 100 cases par saut,
   qui restent dans la carte comme les cases d'air autour des immeubles. ⏳ à revoir en jeu.
+  **Depuis la 0.1.9**, sous chacune de ces cases, la colonne est remplie de cases vides jusqu'à l'étage 1
+  (`KP.fillBelow`). Sans elle, le jeu prenait une case d'étage sans case en dessous pour un plafond
+  (`FBORenderCutaways$ChunkLevelData.calculateOccludingSquares`) et ne dessinait plus le sol qu'elle cachait
+  (`FBORenderOcclusion.isOccluded`) : des carrés noirs sur le sol autour d'un parachutiste haut dans le ciel (vu
+  avec Dragon Bloodline 0.6.0, qui crée les mêmes cases). Les bancs vérifient qu'aucune case d'air créée à l'étage
+  2 ou plus n'est sans case en dessous.
 - **La pose.** La variable d'animation `KP_Canopy` (vraie sous la voile) fait jouer les nœuds du mod
   (`media/AnimSets/player/idle`, `movement`, `falling`), priorité de condition 10 : une **image fixe** de
   l'animation du jeu `Bob_Idle_BarbellPress02` (développé à la barre), les deux bras tendus au-dessus de la tête.
@@ -447,6 +454,7 @@ par leur chemin, dans un vêtement à lui (`KP_ParachutePack.xml`, depuis la 0.1
 | Geste du repliage : `PutInBag` (sac ouvert en main, bruit `CraftPackUnpack`) ; `MakeSheetSlingBag` et `Making` mettent une pièce de métal en main | `media/scripts/generated/timedactions.txt`, `recipes_sleepingbags_and_tents.txt` (`PackTent`, `PackSleepingBag`) |
 | Joueur distant retiré du monde sans case ; position à l'étage entier | `PlayerPacket.processClient` (recherche 01 § 3.3, Dragon Bloodline) |
 | Un personnage n'est dessiné que si sa case est à l'écran (calculé à l'étage de la case) et éclairée ; sa case : celle de son étage, sinon la première qui existe en dessous ; case créée en hauteur : rangée dans son morceau de carte (étages agrandis), lumière lue à chaque image ; hauteur au-dessus du sol cherchée en descendant | `FBORenderCell.renderPlayer`, `IsoObject.isOnScreen`, `IsoGridSquare.IsOnScreen`, `getLightInfo` / `cacheLightInfo`, `IsoMovingObject.setCurrentSquareFromPosition`, `IsoCell.createNewGridSquare` / `ConnectNewSquare`, `IsoChunk.setSquare` / `setMinMaxLevel`, `IsoGameCharacter.getHeightAboveFloor` |
+| Une case d'étage sans case juste en dessous compte comme un plafond ; le sol qu'elle cache n'est plus dessiné (taches noires, 0.1.9) | `FBORenderCutaways$ChunkLevelData.calculateOccludingSquares` (`getVisionMatrix(0, 0, -1)`), `FBORenderOcclusion.isOccluded` |
 | Objet porté : vêtement au dos, échange sur le serveur, `setWornItem` → `syncClothing` envoyé à tous | `ISClothingExtraAction:complete`, `IsoGameCharacter.setWornItem`, `IsoPlayer.syncClothing` (recherche 02 § 2) |
 | Recette : clés, `flags[IsEmpty;IsNotWorn]`, 15 sacs à dos, durée affichée = time / 10 | `recipes_tailoring_leatherAndHide.txt`, `InputScript`, `ISCraftRecipeInfoBox.lua` (recherche 02 § 1) |
 | Touche K libre | `media/lua/shared/keyBinding.lua` |

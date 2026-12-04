@@ -2,7 +2,31 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.9 — 04/12/2026
+
+**Plus de taches noires sur le sol en vol haut.** Vu en jeu avec Dragon Bloodline 0.6.0, qui crée les mêmes cases
+d'air : au-dessus du 2e étage, des carrés noirs apparaissaient sur le sol.
+- Pour garder le parachutiste visible, le mod crée des cases vides autour de lui, à son étage et à celui du dessous
+  (depuis la 0.1.4).
+- Cause prouvée dans le code du jeu 42.22.2 : une case d'étage sans case juste en dessous compte comme un plafond
+  (`FBORenderCutaways$ChunkLevelData.calculateOccludingSquares`), et le sol caché n'est plus dessiné
+  (`FBORenderOcclusion.isOccluded`).
+- Correction : sous chaque case créée à l'étage 2 ou plus, la colonne est remplie de cases vides jusqu'à l'étage 1
+  (`KP.fillBelow`, dans `KP_Client.keepVisible` et pour les autres parachutistes dans `KP_View`). Ces cases ne
+  bloquent rien.
+
+Tests :
+- ✅ banc solo et banc multijoueur : OK. Nouveau contrôle à la fin de chaque descente : aucune case d'air créée à
+  l'étage 2 ou plus sans case en dessous (solo ; en multijoueur, chez les deux joueurs).
+- ✅ mutation à la main (`KP.fillBelow` qui ne fait rien) : attrapée par les deux bancs (solo : 3 à 15 cases
+  orphelines selon le scénario ; multijoueur : 18 chez le parachutiste).
+- ⏳ en jeu : sauter du toit du parking et regarder le sol pendant la descente.
+
 ## 0.1.8 — 04/12/2026
+
+**Essai du 04/12/2026 (soir)**, solo, `-debug`, deux séances avec Knox Visitor : la ligne `player created … (mode sp,
+mod 0.1.8)` ✅ (le contrôle de la 0.1.7 tient) ; voiles préchargées, aucune erreur du mod. ⏳ Pas encore vu : les
+langues.
 
 - `Translate/FR/Mod.json` : la description de la liste des mods en français aussi.
 

@@ -8,7 +8,8 @@
 --      il RETIRE DU MONDE un joueur distant dont la case (x, y, étage) n'existe pas chez nous
 --      (PlayerPacket.processClient, vérifié pour Dragon Bloodline) : en l'air, à côté d'une façade, le
 --      parachutiste deviendrait invisible. On crée donc les cases manquantes autour de lui, à son étage
---      et aux étages voisins (getCell():createNewGridSquare, comme le jeu quand on construit en hauteur).
+--      et aux étages voisins (getCell():createNewGridSquare, comme le jeu quand on construit en hauteur),
+--      avec la colonne en dessous jusqu'à l'étage 1 (KP.fillBelow, 0.1.9 : sinon taches noires sur le sol).
 --   2. Chez nous, le jeu ferait tomber sa copie (elle est sur une case sans sol) puis la remonterait au
 --      paquet suivant : des saccades. On la tient à la hauteur exacte reçue du serveur (prolongée avec sa
 --      vitesse de descente entre deux messages), et on remet sa chute à zéro, à chaque image (OnTick).
@@ -87,17 +88,20 @@ function View.drop(id, landed, x, y, z, n)
     KP.log(string.format("remote canopy #%d of player #%d closed (%s)", r.n, id, landed and "landed" or "no landing"))
 end
 
--- Cases manquantes à l'étage zi autour de (x, y) (3 × 3). createNewGridSquare ne fait rien hors des
--- morceaux de carte chargés (renvoie nil).
+-- Cases manquantes à l'étage zi autour de (x, y) (3 × 3), avec la colonne en dessous (KP.fillBelow, 0.1.9 :
+-- sinon taches noires sur le sol). createNewGridSquare ne fait rien hors des morceaux de carte chargés (nil).
 local function squaresAround(cell, x, y, zi)
     if zi < 1 then return 0 end
     local fx, fy = math.floor(x), math.floor(y)
     local made = 0
     for dx = -1, 1 do
         for dy = -1, 1 do
-            if cell:getGridSquare(fx + dx, fy + dy, zi) == nil then
-                if cell:createNewGridSquare(fx + dx, fy + dy, zi, true) then made = made + 1 end
+            local sq = cell:getGridSquare(fx + dx, fy + dy, zi)
+            if sq == nil then
+                sq = cell:createNewGridSquare(fx + dx, fy + dy, zi, true)
+                if sq then made = made + 1 end
             end
+            if sq then made = made + KP.fillBelow(cell, fx + dx, fy + dy, zi) end
         end
     end
     return made

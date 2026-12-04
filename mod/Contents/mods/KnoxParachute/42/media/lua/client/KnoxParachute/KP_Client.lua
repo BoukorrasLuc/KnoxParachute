@@ -319,7 +319,7 @@ end
 -- on construit en hauteur, et comme KP_View.lua pour les autres parachutistes. Une case sans sol ne l'arrête
 -- pas : le jeu cherche le sol plus bas (IsoGameCharacter.getHeightAboveFloor), comme pour les cases d'air qui
 -- entourent chaque immeuble. Les murs à sa hauteur restent vus (Client.slide : deux cases qui existent →
--- isBlockedTo).
+-- isBlockedTo). Sous ces cases, la colonne est remplie jusqu'à l'étage 1 (KP.fillBelow, 0.1.9).
 local SHOW_R = 1                -- cases créées autour de lui : 3 × 3, à son étage et à celui du dessous
 function Client.keepVisible(player)
     local zi = math.floor(player:getZ())
@@ -331,10 +331,14 @@ function Client.keepVisible(player)
     for lz = math.max(1, zi - 1), zi do
         for dx = -SHOW_R, SHOW_R do
             for dy = -SHOW_R, SHOW_R do
-                if cell:getGridSquare(fx + dx, fy + dy, lz) == nil
-                    and cell:createNewGridSquare(fx + dx, fy + dy, lz, true) then
-                    made = made + 1
+                local sq = cell:getGridSquare(fx + dx, fy + dy, lz)
+                if sq == nil then
+                    sq = cell:createNewGridSquare(fx + dx, fy + dy, lz, true)
+                    if sq then made = made + 1 end
                 end
+                -- 0.1.9 : la colonne en dessous jusqu'à l'étage 1, sinon le jeu prend ces cases pour un plafond
+                -- et ne dessine plus le sol dessous (taches noires, voir KP.fillBelow)
+                if sq then made = made + KP.fillBelow(cell, fx + dx, fy + dy, lz) end
             end
         end
     end

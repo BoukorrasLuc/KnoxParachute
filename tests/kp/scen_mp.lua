@@ -145,6 +145,19 @@ return function(o)
     H:check(pose / frames >= 0.95, string.format("chez B, pose KP_Canopy sur la copie de A sur %d images / %d", pose, frames))
     H:check(gripOk == pose, string.format("chez B, pose de A sans image fixe (KP_CanopyGrip) sur %d images / %d", pose - gripOk, pose))
     H:check(B.stats.created > 0, "B n'a créé aucune case en l'air")
+    -- 0.1.9 : chez A et chez B, chaque case d'air créée à l'étage 2 ou plus a une case juste en dessous (sinon
+    -- le jeu la prend pour un plafond et ne dessine plus le sol dessous : taches noires, voir KP.fillBelow)
+    for _, P in ipairs({ { "A", A }, { "B", B } }) do
+        local high, orphans = {}, 0
+        for _, sq in pairs(P[2].cell._squares) do
+            if sq._kind == "created" and sq._z >= 2 then high[#high + 1] = sq end
+        end
+        for _, sq in ipairs(high) do
+            if P[2].cell:getGridSquare(sq._x, sq._y, sq._z - 1) == nil then orphans = orphans + 1 end
+        end
+        H:check(orphans == 0, string.format("chez %s, %d case(s) d'air sans case en dessous sur %d à l'étage 2 ou plus (taches noires au sol)",
+            P[1], orphans, #high))
+    end
     -- la voile 3D éclairée par un vrai sol du dehors (le sol sous elle), jamais par une case d'air (créée par B, ou
     -- l'anneau sans sol autour d'un bâtiment : revue 0.1.0 § 5), ni par une pièce (test en jeu 0.1.1)
     H:check(lit3D > 50 and darkLit == 0, string.format("chez B, voile de A éclairée par une case sans sol ou d'une pièce sur %d images / %d", darkLit, lit3D))

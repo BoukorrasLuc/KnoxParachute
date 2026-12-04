@@ -19,7 +19,7 @@ require "KnoxParachute/KP_CanopyData"
 KnoxParachute = KnoxParachute or {}
 local KP = KnoxParachute
 
-KP.VERSION = "0.1.8"
+KP.VERSION = "0.1.9"
 KP.NET = "KnoxParachute"        -- nom de « module » de nos messages réseau
 KP.MODDATA = "KnoxParachute"
 
@@ -206,4 +206,22 @@ end
 function KP.loopStop(s)
     if s and s.e and s.id and s.id ~= 0 then s.e:stopSound(s.id) end
     return nil
+end
+
+-- Case d'air créée en l'air (KP_Client.keepVisible, KP_View) : remplit la colonne EN DESSOUS jusqu'à l'étage 1.
+-- 0.1.9, preuve dans le code du jeu 42.22.2 : une case d'étage z sans case en (x, y, z - 1) compte comme un
+-- plafond (FBORenderCutaways$ChunkLevelData.calculateOccludingSquares : shouldRenderSquare, puis
+-- getVisionMatrix(0, 0, -1) OU case du dessous absente), et le sol qu'elle cache n'est plus dessiné
+-- (FBORenderOcclusion.isOccluded) : des carrés noirs sur le sol autour du parachutiste haut dans le ciel.
+-- Avec une case vide dessous, la colonne n'est plus un plafond. Rien à faire à l'étage 1 : le sol (étage 0)
+-- existe toujours dans un morceau de carte chargé. Renvoie le nombre de cases créées.
+function KP.fillBelow(cell, x, y, zi)
+    local made = 0
+    if zi < 2 or cell:getGridSquare(x, y, zi - 1) ~= nil then return 0 end
+    for z = zi - 1, 1, -1 do
+        if cell:getGridSquare(x, y, z) == nil then
+            if cell:createNewGridSquare(x, y, z, true) then made = made + 1 end
+        end
+    end
+    return made
 end

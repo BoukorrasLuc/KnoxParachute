@@ -92,6 +92,21 @@ local function checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, label)
     end
     H:check(maxGap < 1, string.format("%s : personnage pas dessiné (sa case est %.2f étage(s) sous lui, à z = %.2f en %.1f,%.1f)",
         label, maxGap, gapAt and gapAt.z or 0, gapAt and gapAt.x or 0, gapAt and gapAt.y or 0))
+    -- 0.1.9 : chaque case d'air créée à l'étage 2 ou plus a une case juste en dessous. Sinon le jeu la prend
+    -- pour un plafond (FBORenderCutaways$ChunkLevelData.calculateOccludingSquares) et ne dessine plus le sol
+    -- caché (FBORenderOcclusion.isOccluded) : taches noires au sol, vues en vol haut (Dragon Bloodline 0.6.0).
+    local high, orphans, orphanAt = {}, 0, nil
+    for _, sq in pairs(proc.cell._squares) do
+        if sq._kind == "created" and sq._z >= 2 then high[#high + 1] = sq end
+    end
+    for _, sq in ipairs(high) do
+        if proc.cell:getGridSquare(sq._x, sq._y, sq._z - 1) == nil then
+            orphans = orphans + 1
+            orphanAt = orphanAt or string.format("%d,%d,%d", sq._x, sq._y, sq._z)
+        end
+    end
+    H:check(orphans == 0, string.format("%s : %d case(s) d'air sans case en dessous sur %d à l'étage 2 ou plus (taches noires au sol ; 1re en %s)",
+        label, orphans, #high, tostring(orphanAt)))
     -- atterrissage du jeu sans « chute » (impact < 1,871) et sans dégâts
     local maxImpact = 0
     for _, l in ipairs(lp._falls) do if l.t >= openAt + 600 and l.v > maxImpact then maxImpact = l.v end end
