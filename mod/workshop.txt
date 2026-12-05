@@ -1,4 +1,5 @@
 version=1
+id=3851407334
 title=[B42] Knox Parachute
 description=[img]https://raw.githubusercontent.com/fb1cc8d3/KnoxParachute/main/docs/images/banniere.png[/img]
 description=[i]Army surplus: an olive drab canopy, sixteen lines, the look of an ALICE pack. Still better than a red stain on the pavement.[/i]
@@ -20,12 +21,13 @@ description=
 description=[h2]The Knox series[/h2]
 description=Each mod works on its own. Together, they tell one story: the night of 4 July 1993 in Knox County.
 description=[list]
-description=[*][b]Knox Visitor[/b]: 4 July 1993: a saucer crashes on an army post. The army seals off the zone. The wreck never left.
-description=[*][b]Knox Retro Ray Gun[/b]: A 1950s ray gun, found or built. A hit kills the zombie and drops it as a skeleton.
-description=[*][b]Knox Ray Saber[/b]: A ray saber off a pulp cover. Lit, one blow kills a zombie. Unlit, it is just a metal hilt.
-description=[*][b]Knox Ray Generator[/b]: A home-made 1950s generator that runs on cells: no toxic fumes, and zombies barely hear it.
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407][b]Knox Visitor[/b][/url]: 4 July 1993: a saucer crashes on an army post. The army seals off the zone. The wreck never left.
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851402377][b]Knox Retro Ray Gun[/b][/url]: A 1950s ray gun, found or built. A hit kills the zombie and drops it as a skeleton.
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615][b]Knox Ray Saber[/b][/url]: A ray saber off a pulp cover. Lit, one blow kills a zombie. Unlit, it is just a metal hilt.
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433][b]Knox Ray Generator[/b][/url]: A home-made 1950s generator that runs on cells: no toxic fumes, and zombies barely hear it.
 description=[*][b]Knox Parachute[/b] (this mod)
 description=[/list]
+description=All five in one click: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692]the Knox series collection[/url].
 description=
 description=[h2]With the other Knox mods[/h2]
 description=[list]
@@ -94,5 +96,5 @@ description=Open an issue on [url=https://github.com/fb1cc8d3/KnoxParachute/issu
 description=
 description=[h2]Permissions[/h2]
 description=© 2026 fb1cc8d3. All rights reserved: please do not re-upload this mod or include it in a modpack without permission. Project Zomboid is a game by The Indie Stone; this is an unofficial fan mod.
-tags=Build 42;Items;Clothing/Armor;Military;Audio;Models
-visibility=private
+tags=Build 42;Audio;Clothing/Armor;Items;Military;Models
+visibility=public

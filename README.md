@@ -11,7 +11,7 @@ A parachute you wear on your back: step off a rooftop, the canopy opens, steer w
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
 Version **0.1.10** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
-coming soon
+[3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
 
@@ -21,11 +21,13 @@ coming soon
 
 | | Mod | |
 |---|---|---|
-| <img src="docs/images/serie/knox_visitor.png" width="48" alt=""> | **[Knox Visitor](https://github.com/fb1cc8d3/KnoxVisitor)** | 4 July 1993: a saucer crashes on an army post. The army seals off the zone. The wreck never left. |
-| <img src="docs/images/serie/retro_ray_gun.png" width="48" alt=""> | **[Knox Retro Ray Gun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)** | A 1950s ray gun, found or built. A hit kills the zombie and drops it as a skeleton. |
-| <img src="docs/images/serie/ray_saber.png" width="48" alt=""> | **[Knox Ray Saber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)** | A ray saber off a pulp cover. Lit, one blow kills a zombie. Unlit, it is just a metal hilt. |
-| <img src="docs/images/serie/ray_generator.png" width="48" alt=""> | **[Knox Ray Generator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)** | A home-made 1950s generator that runs on cells: no toxic fumes, and zombies barely hear it. |
+| <img src="docs/images/serie/knox_visitor.png" width="48" alt=""> | **[Knox Visitor](https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407)** | 4 July 1993: a saucer crashes on an army post. The army seals off the zone. The wreck never left. |
+| <img src="docs/images/serie/retro_ray_gun.png" width="48" alt=""> | **[Knox Retro Ray Gun](https://steamcommunity.com/sharedfiles/filedetails/?id=3851402377)** | A 1950s ray gun, found or built. A hit kills the zombie and drops it as a skeleton. |
+| <img src="docs/images/serie/ray_saber.png" width="48" alt=""> | **[Knox Ray Saber](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)** | A ray saber off a pulp cover. Lit, one blow kills a zombie. Unlit, it is just a metal hilt. |
+| <img src="docs/images/serie/ray_generator.png" width="48" alt=""> | **[Knox Ray Generator](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)** | A home-made 1950s generator that runs on cells: no toxic fumes, and zombies barely hear it. |
 | <img src="docs/images/serie/knox_parachute.png" width="48" alt=""> | **Knox Parachute** (this mod) | Jump off a rooftop, steer under the canopy, land without a scratch. Army surplus, or sew your own. |
+
+All five in one click: [the Knox series collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692) on the Steam Workshop.
 <!-- KNOX-SERIES:END -->
 
 ## In 30 seconds
@@ -46,7 +48,7 @@ lines, 5 tiles wide. Right: the canopy "breathing" in flight.*
 
 ## Install
 
-1. Subscribe on the Workshop (coming soon), or copy the repository's `mod/` folder to `~/Zomboid/Workshop/KnoxParachute`.
+1. Subscribe on the [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), or copy the repository's `mod/` folder to `~/Zomboid/Workshop/KnoxParachute`.
 2. Main menu > Mods: tick **Knox Parachute**. Existing save: Load > the save > "Choose Mods...".
 3. It works on its own: no dependencies, no load order.
 
@@ -160,7 +162,7 @@ Nothing changes for players: everyone sees jumpers in the air, their canopy and 
 wind and the landing. The server swaps the worn item, prevents fall damage and checks every message; each player
 draws the canopies on their own.
 
-- Server: `Mods=KnoxParachute` (and `WorkshopItems=` once the mod is published).
+- Server: `Mods=KnoxParachute` (and `WorkshopItems=3851407334`).
 - Admin: nothing to set. The game's speed anti-cheat is untouched (2.5 tiles/s at most, against 20). Tip: add
   `-KnoxParachute.pos` to `ClientCommandFilter` to keep the command log clean.
 - Status: checked by an off-game multiplayer test bench (one server and three players, with up to 300 ms of latency
