@@ -104,3 +104,10 @@ python3 -I -B <scripts du skill>/kahlua_limits.py mod/Contents/mods/KnoxParachut
 
 Avant une version : `KP.VERSION` (`KP_Core.lua`) = `modversion` de `mod.info` (le banc solo le vérifie), une entrée au
 [CHANGELOG](../CHANGELOG.md), et la ligne « Version » des deux README.
+
+## Image Workshop (`mod/preview.png`)
+
+Carré 512 × 512 au style de la série Knox (gabarit B, réclame pulp de 1954), comme les bannières des README. Il est
+fait par `make_bannieres.swift`, l'outil de bannières du skill `pz-mod-docs` de l'auteur (hors dépôt), à partir de
+l'image du mod : `CARRES=1 <binaire> <sortie>`, lancé depuis le dossier du script (il charge ses polices), puis
+`B/<clé>_512.png` copié en `mod/preview.png`. Les scripts d'images du dépôt ne l'écrivent pas.
