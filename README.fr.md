@@ -11,7 +11,7 @@ Un parachute à porter sur le dos : vous sautez du toit d'un immeuble, la voile 
 touches de déplacement et vous vous posez sans une égratignure. On le trouve, rarement, dans le matériel de l'armée,
 ou on le coud avec un sac à dos et quelques objets du jeu.
 
-Version **0.1.9** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `KnoxParachute` · Workshop : bientôt
+Version **0.1.10** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `KnoxParachute` · Workshop : bientôt
 
 <!-- in-game animation: coming -->
 
@@ -54,8 +54,8 @@ suspentes, 5 cases de large. À droite, sa « respiration » en vol.*
 
 Pour essayer une version précise (un tag) sans le Workshop :
 
-1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.1.9`) et téléchargez **Source code (zip)**.
-2. Dézippez-le : vous obtenez un dossier `KnoxParachute-0.1.9/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
+1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.1.10`) et téléchargez **Source code (zip)**.
+2. Dézippez-le : vous obtenez un dossier `KnoxParachute-0.1.10/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
    `preview.png`, `workshop.txt`) ; le reste est la documentation.
 3. Copiez `mod/` dans votre dossier `Zomboid/Workshop/` et renommez-le `KnoxParachute` :
    - Windows : `C:\Users\<nom>\Zomboid\Workshop\KnoxParachute`
@@ -164,7 +164,9 @@ message ; chaque joueur dessine les voiles lui-même.
 - Administrateur : rien à régler. L'anti-triche de vitesse du jeu n'est pas touché (2,5 cases/s au plus, contre 20).
   Conseil : ajoutez `-KnoxParachute.pos` à `ClientCommandFilter` pour ne pas remplir le journal des commandes.
 - État : vérifié par un banc d'essai multijoueur hors jeu (un serveur et trois joueurs, jusqu'à 300 ms de latence et
-  autant d'à-coups) ; pas encore essayé en jeu à plusieurs.
+  autant d'à-coups). Premier essai multijoueur réel le 05/12/2026 (serveur dédié local et deux jeux sur un Mac) : les
+  autres joueurs ne voyaient ni le corps du parachutiste sous la voile, ni sa glissade. Corrigé en 0.1.10 et revu en
+  jeu le jour même : chez l'autre joueur, le parachutiste glisse jusqu'en bas et se pose au même point.
 
 Qui fait quoi, comment tester à plusieurs : [docs/multijoueur.md](docs/multijoueur.md).
 
@@ -216,10 +218,10 @@ Tout le détail, avec le code du jeu vérifié pour chaque point : [docs/techniq
   posez debout, même au milieu des zombies : dirigez-vous avant.
 - Si le jeu rame très fort, l'animation de chute peut apparaître un instant, sans dégâts. Chez les autres joueurs, le
   parachutiste apparaît avec le retard du réseau.
-- **Essais en jeu** : en solo pour l'instant (saut du parking, ouverture, descente, pilotage, atterrissage sur un toit
-  et dans la rue, aspect de la voile, pose). Pas encore vus en jeu : le multijoueur, le repliage, la rambarde
-  enjambée, l'ouverture à la touche K, un saut de nuit, et les dernières corrections, qui passent les bancs d'essai
-  hors jeu. Détail : [docs/essais.md](docs/essais.md).
+- **Essais en jeu** : en solo (saut du parking, ouverture, descente, pilotage, atterrissage sur un toit et dans la
+  rue, aspect de la voile, pose), et un essai multijoueur local (voir [Multijoueur](#multijoueur)). Pas encore vus en
+  jeu : le repliage, la rambarde enjambée, l'ouverture à la touche K, un saut de nuit, et des corrections plus
+  anciennes (jusqu'à la 0.1.9), qui passent les bancs d'essai hors jeu. Détail : [docs/essais.md](docs/essais.md).
 
 ## Langues
 

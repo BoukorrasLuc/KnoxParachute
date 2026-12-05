@@ -2,9 +2,49 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
-## Non publié
+## 0.1.10 — 05/12/2026
 
-Documentation et bancs d'essai seulement ; le mod ne change pas (toujours 0.1.9).
+**Les autres joueurs voient de nouveau le parachutiste sous sa voile, et sa glissade.** Vu au premier essai
+multijoueur réel, le 05/12/2026 au matin (serveur dédié local et deux jeux sur un Mac, mod en 0.1.9) : chez
+l'observateur, la voile descendait avec des suspentes vides, sans le corps du parachutiste, et sans glisser (x figé
+pendant toute la descente) ; une fois au sol, le parachutiste glissait d'environ 4,5 cases jusqu'à sa vraie place.
+- Cause : le jeu ne dessine un personnage que si sa case courante est à l'écran (`FBORenderCell.renderPlayer`, voir
+  « Rester visible » dans `docs/technique.md`). En l'air, chez l'observateur, la copie de l'autre joueur gardait une
+  case figée (celle du toit), et le jeu ne la déplaçait plus (x et y restés au point du saut ; pourquoi le jeu la
+  fige : pas trouvé). Jusqu'à la 0.1.9, `KP_View` ne tenait que sa hauteur, et reprenait x et y de cette copie
+  figée.
+- Correction (`KP_View.lua`, `View.update`, à chaque image) : chez l'observateur, la copie du parachutiste est placée
+  à la position prédite (dernier message du serveur prolongé avec sa vitesse, comme la hauteur jusqu'ici) : x, y, z
+  et les « last » x, y, z ; puis sa case est recalculée (`setCurrentSquareFromPosition`), une fois créées au besoin
+  les cases d'air à son étage. La voile, dessinée à la place de cette copie, glisse avec elle. Dragon Bloodline
+  tient de la même façon les joueurs montés des autres (`pinRemote`).
+- `KP.VERSION` (`KP_Core.lua`) passe à 0.1.10, comme `mod.info` ; page Workshop (`mod/workshop.txt`) : version, et
+  ligne « Multiplayer » avec l'essai local réel.
+
+Tests :
+- ✅ banc multijoueur (`tests/sim_mp.lua`) : il reproduit maintenant le bug (chez l'observateur, une copie à un
+  étage ou plus au-dessus du premier sol plein sous elle est figée : x, y et case) et vérifie que le corps est dessiné
+  (sa case à son étage) sur au moins 95 % des images. L'ancien `KP_View.lua` échoue (bien placé sur 33 images / 159) ;
+  le nouveau passe (159 images : bien placé 100 %, voile 100 %, corps 100 %).
+- ✅ `--selftest` : **20 versions cassées sur 20 attrapées**, dont 2 nouvelles : « x, y laissés au jeu » (bien placé
+  sur 33 images / 159) et « case pas recalculée » (corps dessiné sur 46 images / 159) ; l'ancienne « les autres
+  joueurs ne tiennent pas la hauteur » retire maintenant `setZ` et `setLastZ` séparément (attrapée : 106 images /
+  159).
+- ✅ banc solo (`tests/sim_kp.lua`) : OK (scénario « n » : `KP.VERSION` = `modversion` = 0.1.10).
+- En jeu, le 05/12/2026 après-midi (serveur dédié local et deux jeux sur un Mac) : J1 porte le Parachute et part de
+  z = 8 ; la voile s'ouvre seule à z = 7,65 ; il se pose 5,7 s plus tard en 6436,6 / 7550,6. Chez J2, l'observateur
+  à 9 cases (un relevé toutes les 250 ms) :
+  - ✅ la copie de J1 glisse pendant toute la descente : x de 6440,5 à 6436,5, y de 7552,5 à 7550,6, environ
+    0,8 case/s ;
+  - ✅ sa case courante suit son étage en l'air à chaque relevé (étage de la case = étage entier de z : la condition
+    pour que le jeu dessine le personnage) ; pose sous la voile vraie, voile vue ;
+  - ✅ elle se pose en 6436,54 / 7550,57, au même point que chez le sauteur, puis ne bouge plus : plus de glissade
+    après l'atterrissage (le matin, en 0.1.9 : x figé, puis glissade d'environ 4,5 cases) ;
+  - ✅ aucune erreur Lua ;
+  - corps dessiné sous la voile : ✅ par le journal (déduit de la case courante), ⏳ sur une image (les captures,
+    prises de nuit, ne montrent rien d'utile).
+
+### Aussi dans cette version : documentation et bancs
 
 - **README refait pour la sortie** : `README.md` en anglais et `README.fr.md` en français, courts ; le technique
   (fonctionnement et preuves, où le trouver en détail, multijoueur, essais, sources, développer) passe dans `docs/`,

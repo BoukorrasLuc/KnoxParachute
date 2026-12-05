@@ -58,8 +58,12 @@ return function(o)
         -- chez A, A est dessiné si sa case courante est à son étage (FBORenderCell.renderPlayer → IsoGridSquare.IsOnScreen,
         -- calculé à l'étage de la case ; test en jeu de la 0.1.3) ; chez B, si sa copie est dans le monde (inWorld)
         local asq = la:getCurrentSquare()
+        -- 0.1.10 : chez B aussi, la copie de A n'est dessinée que si sa case est à son étage (suspentes vides à l'essai
+        -- local du 05/12/2026 : sa case était restée celle du toit)
+        local rsq = ra and ra:getCurrentSquare()
         table.insert(seen, { t = H.now, inWorld = ra and ra._inWorld, z = ra and ra._z, x = ra and ra._x, y = ra and ra._y,
                              aGap = asq and (la._z - asq._z) or 99,
+                             bGap = (rsq and ra) and math.abs(ra._z - rsq._z) or 99, frozen = ra and ra._frozen,
                              az = la._z, ax = la._x, ay = la._y, canopyVar = ra and ra._vars.KP_Canopy == true,
                              drawn = canopyNear or #frame.draws2D > 0, aOpen = la._vars.KP_Canopy == true, lit = lit,
                              grip = ra and ra._vars.KP_CanopyGrip })
@@ -105,6 +109,7 @@ return function(o)
     H:hold(A, Game.KEYMAP.Left, false)
     H:check(landed, "A ne s'est pas posé", H:context())
     local frames, inWorld, zok, drawn, pose, maxDz, darkLit, lit3D, gripOk = 0, 0, 0, 0, 0, 0, 0, 0, 0
+    local body, frozenFrames = 0, 0
     local firstOpen
     local dzs = {}
     local aHidden, aMaxGap = 0, 0
@@ -122,6 +127,8 @@ return function(o)
             table.insert(dzs, dz)
             if f.inWorld and dz < zTol and U.dist2(f.x, f.y, f.ax, f.ay) < xyTol then zok = zok + 1 end
             if f.drawn then drawn = drawn + 1 end
+            if f.inWorld and f.bGap < 1 then body = body + 1 end
+            if f.frozen then frozenFrames = frozenFrames + 1 end
             if f.canopyVar then
                 pose = pose + 1
                 -- image fixe de la pose (KP_CanopyGrip dans le haut immobile du développé, 0,50 à 0,60) : sans elle,
@@ -142,6 +149,8 @@ return function(o)
     H:check(inWorld / frames >= 0.97, string.format("chez B, A retiré du monde sur %d images / %d (case manquante)", frames - inWorld, frames))
     H:check(zok / frames >= 0.95, string.format("chez B, A à la bonne place (±%.2f étage, ±%.1f case) sur %d images / %d seulement (écart de hauteur max %.2f)", zTol, xyTol, zok, frames, maxDz))
     H:check(drawn / frames >= 0.95, string.format("chez B, voile dessinée sur %d images / %d", drawn, frames))
+    H:check(frozenFrames > frames / 2, "le banc ne reproduit plus la copie figée en l'air (essai local du 05/12/2026)")
+    H:check(body / frames >= 0.95, string.format("chez B, A dessiné (sa case à son étage) sur %d images / %d seulement : suspentes vides (essai local du 05/12/2026)", body, frames))
     H:check(pose / frames >= 0.95, string.format("chez B, pose KP_Canopy sur la copie de A sur %d images / %d", pose, frames))
     H:check(gripOk == pose, string.format("chez B, pose de A sans image fixe (KP_CanopyGrip) sur %d images / %d", pose - gripOk, pose))
     H:check(B.stats.created > 0, "B n'a créé aucune case en l'air")
@@ -161,8 +170,8 @@ return function(o)
     -- la voile 3D éclairée par un vrai sol du dehors (le sol sous elle), jamais par une case d'air (créée par B, ou
     -- l'anneau sans sol autour d'un bâtiment : revue 0.1.0 § 5), ni par une pièce (test en jeu 0.1.1)
     H:check(lit3D > 50 and darkLit == 0, string.format("chez B, voile de A éclairée par une case sans sol ou d'une pièce sur %d images / %d", darkLit, lit3D))
-    ok("b", string.format("(%d images : dans le monde %d%%, bien placé %d%%, voile %d%%, écart de hauteur médian %.2f, max %.2f étage, %d cases créées chez B)",
-        frames, floor(100 * inWorld / frames), floor(100 * zok / frames), floor(100 * drawn / frames), medDz, maxDz, B.stats.created))
+    ok("b", string.format("(%d images : dans le monde %d%%, bien placé %d%%, voile %d%%, corps %d%%, écart de hauteur médian %.2f, max %.2f étage, %d cases créées chez B)",
+        frames, floor(100 * inWorld / frames), floor(100 * zok / frames), floor(100 * drawn / frames), floor(100 * body / frames), medDz, maxDz, B.stats.created))
 
     -- ------------------------------------------------------------ c. atterrissage
     step("c", "atterrissage : aucun dégât de chute sur le serveur ; voile « à replier » partout ; pose retirée chez B")

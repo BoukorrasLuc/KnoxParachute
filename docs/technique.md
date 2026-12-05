@@ -116,6 +116,16 @@ Quand les pieds sont à moins d'une fois et demie la descente de la prochaine im
   haut dans le ciel, au-dessus du 2e étage (vu en jeu avec Dragon Bloodline 0.6.0, qui crée les mêmes cases). Ces
   cases ne bloquent rien. Les bancs vérifient à la fin de chaque descente qu'aucune case d'air créée à l'étage 2 ou
   plus n'est sans case en dessous. ⏳ à voir en jeu.
+- **Chez les autres joueurs** (multijoueur), même règle pour la copie du parachutiste. Chaque joueur crée les cases
+  d'air autour des parachutistes qu'il voit (`KP_View`) et tient leur copie, à chaque image, à la position prédite
+  (dernier message du serveur prolongé avec sa vitesse) : la hauteur depuis la 0.1.0 ; **depuis la 0.1.10**, x et y
+  aussi, et sa case recalculée (`setCurrentSquareFromPosition`) une fois la case d'air de son étage créée. En l'air,
+  le jeu de l'observateur figeait cette copie (x et y au point du saut, case restée celle du toit ; pourquoi : pas
+  trouvé) : ❌ vu en jeu avec la 0.1.9 (essai multijoueur local du 05/12/2026) : voile avec des suspentes vides et
+  sans glissade, puis le parachutiste glissait d'environ 4,5 cases au sol après l'atterrissage. La voile des autres
+  est dessinée à la place de la copie : elle glisse de nouveau avec elle. ✅ vu en jeu avec la 0.1.10 (même jour,
+  l'après-midi) : la copie glisse pendant toute la descente, sa case suit son étage en l'air, elle se pose au point du
+  sauteur ; le corps dessiné est déduit de la case courante (journal), ⏳ pas encore vu sur une image.
 - Cases créées en hauteur : rangées dans leur morceau de carte (étages agrandis), lumière lue à chaque image
   (`IsoCell.createNewGridSquare` / `ConnectNewSquare`, `IsoChunk.setSquare` / `setMinMaxLevel`,
   `IsoGridSquare.getLightInfo` / `cacheLightInfo`).

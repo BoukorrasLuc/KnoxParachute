@@ -101,6 +101,19 @@ end
 function Player.m:setLastX(v) self._lx = v end
 function Player.m:setLastY(v) self._ly = v end
 function Player.m:setLastZ(v) self._lz = v end
+-- IsoMovingObject.setCurrentSquareFromPosition() (jar 42.22.2) : la case (x, y, z), sinon la première qui existe en
+-- dessous ; setCurrent. 0.1.10 : appelé par KP_View.lua sur la copie d'un parachutiste distant.
+function Player.m:setCurrentSquareFromPosition()
+    local cell = self._proc.cell
+    local x, y = floor(self._x), floor(self._y)
+    local sq
+    for lz = floor(self._z), 0, -1 do
+        sq = cell:getGridSquare(x, y, lz)
+        if sq then break end
+    end
+    self._curSqSet = sq
+    self._curSqCalls = (self._curSqCalls or 0) + 1
+end
 function Player.m:getLastFallSpeed() return self._lfs end
 function Player.m:setLastFallSpeed(v)
     if type(v) ~= "number" or v ~= v then error("setLastFallSpeed : nombre attendu", 2) end
@@ -161,6 +174,7 @@ function Player.m:getCurrentSquare()
         return nil
     elseif self._kind == "remote" then
         if not self._inWorld then return nil end
+        if self._frozen then return self._curSqSet or self._stuckSq end    -- en l'air : voir Process:updateRemote
         return cell:getGridSquare(x, y, z)
     end
     return cell:getGridSquare(x, y, z) or cell:getGridSquare(x, y, z + 1)
@@ -764,7 +778,31 @@ end
 
 -- Copie d'un autre joueur chez ce joueur : elle rejoint la position reçue, et tombe (sans dégâts) si
 -- elle est sur une case sans sol (updateFalling joue aussi pour les copies, recherche 01 § 3.3).
+--
+-- Observé à l'essai local du 05/12/2026 (jeu 42.22.2, serveur dédié, deux jeux) : pendant la descente sous la voile,
+-- le jeu de l'observateur ne déplaçait plus la copie du parachutiste (x, y figés au point du saut) et gardait sa case
+-- d'alors (celle du toit) ; tout reprenait au sol, avec une glissade de 4,5 cases. Cause non trouvée : le banc
+-- reproduit l'effet pour toute copie à un étage ou plus au-dessus du premier sol plein sous elle. Knox Parachute
+-- 0.1.10 tient x, y et la case lui-même (KP_View.lua).
+local function heightAboveSolid(proc, r)
+    local x, y = floor(r._x), floor(r._y)
+    for lz = floor(r._z), 0, -1 do
+        local sq = proc.cell:getGridSquare(x, y, lz)
+        if sq and sq:TreatAsSolidFloor() then return r._z - lz end
+    end
+    return r._z
+end
 function Process:updateRemote(r, dt)
+    if heightAboveSolid(self, r) >= 1 then
+        if not r._frozen then
+            r._stuckSq = self.cell:getGridSquare(r._x, r._y, r._z)
+            r._frozen = true
+            r._freezes = (r._freezes or 0) + 1
+        end
+        return
+    elseif r._frozen then
+        r._frozen, r._stuckSq, r._curSqSet = false, nil, nil
+    end
     local dx, dy = r._tx - r._x, r._ty - r._y
     local d = math.sqrt(dx * dx + dy * dy)
     local step = 10 * dt

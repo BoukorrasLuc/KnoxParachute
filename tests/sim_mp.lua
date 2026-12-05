@@ -66,7 +66,7 @@ local MUTATIONS = {
       { ["shared/KnoxParachute/KP_Core.lua"] = { { "    if zi < 2 or cell:getGridSquare(x, y, zi - 1) ~= nil then return 0 end", "    if true then return 0 end" } } },
       "sans case en dessous" },
     { "les autres joueurs ne tiennent pas la hauteur du parachutiste",
-      { ["client/KnoxParachute/KP_View.lua"] = { { "                p:setZ(z)\n                p:setLastZ(z)\n", "" } } },
+      { ["client/KnoxParachute/KP_View.lua"] = { { "                p:setZ(z)\n", "" }, { "                p:setLastZ(z)\n", "" } } },
       "bonne place" },
     { "sons joués avec playSound en multijoueur (relayés, entendus deux fois)",
       { ["shared/KnoxParachute/KP_Core.lua"] = { { "return emitter, emitter:playSoundImpl(name, false, nil)", "return emitter, emitter:playSound(name)" } } },
@@ -128,6 +128,13 @@ local MUTATIONS = {
     { "serveur : pas de reprise d'une voile sans nouvelles quand le joueur en redonne",
       { ["server/KnoxParachute/KP_Server.lua"] = { { "if not (c.silenced and back == KP.ITEM_OPEN) then", "if true then" } } },
       "n'a pas repris" },
+    -- 0.1.10 (essai local du 05/12/2026) : la copie distante tenue en x, y et sa case recalculée
+    { "copie distante : x, y laissés au jeu (comme jusqu'à la 0.1.9)",
+      { ["client/KnoxParachute/KP_View.lua"] = { { "                p:setX(x)\n                p:setY(y)\n", "" } } },
+      "à la bonne place" },
+    { "copie distante : case pas recalculée (suspentes vides)",
+      { ["client/KnoxParachute/KP_View.lua"] = { { "                p:setCurrentSquareFromPosition()", "                --" } } },
+      "A dessiné (sa case à son étage)" },
 }
 
 if opts.selftest then

@@ -87,7 +87,7 @@ paquets/s du jeu. Conseil aux administrateurs : `-KnoxParachute.pos` dans `Clien
 | Objet porté changé (plié → ouvert → à replier) | le jeu du joueur (appel direct) | **le serveur** (`KP.swapWorn`, puis le jeu l'envoie à tous) |
 | Dégâts de chute | jamais (vitesse toujours sous 1,871) | **le serveur** remet à zéro la chute de sa copie à chaque tic (`KP_Server.lua`) |
 | Voile dessinée, pose sous la voile, sons | le jeu du joueur | **chaque joueur**, pour chaque voile qu'il connaît |
-| Cases en l'air autour d'un parachutiste distant, hauteur exacte | — | **chaque observateur** (`KP_View.lua`) |
+| Cases en l'air autour d'un parachutiste distant, hauteur exacte (0.1.10 : position exacte et case) | — | **chaque observateur** (`KP_View.lua`) |
 | Butin | le jeu du joueur | le serveur |
 
 ## 6. Les autres joueurs (KP_View.lua)
@@ -95,9 +95,9 @@ paquets/s du jeu. Conseil aux administrateurs : `-KnoxParachute.pos` dans `Clien
 À chaque `OnTick`, pour chaque voile distante connue : hauteur = dernière hauteur reçue − vitesse de descente ×
 (temps depuis le message, 0,4 s au plus, + 0,1 s de trajet), jamais sous le sol annoncé ; cases 3 × 3 créées
 autour de la copie, de la position du serveur et du point 0,35 s plus loin, aux étages z − 1, z et z + 1 ;
-copie tenue à cette hauteur (setZ, setLastZ, chute remise à zéro), pose `KP_Canopy` vraie (avec `KP_CanopyGrip`,
-l'image fixe de la pose, 0.1.2), regard, cri de chute
-coupé ; vent qui suit la voile. Voile oubliée après 3 s sans message. À la fermeture : pose remise à
+copie tenue à cette hauteur (setZ, setLastZ, chute remise à zéro ; 0.1.10 : à la position prédite de la même
+façon, x et y compris, et sa case recalculée par `setCurrentSquareFromPosition`), pose `KP_Canopy` vraie (avec
+`KP_CanopyGrip`, l'image fixe de la pose, 0.1.2), regard, cri de chute coupé ; vent qui suit la voile. Voile oubliée après 3 s sans message. À la fermeture : pose remise à
 **faux** (le jeu ne transmet pas `clearVariable`), son d'atterrissage si `l`.
 
 ## 7. Reprise et cas limites
@@ -162,4 +162,6 @@ coupé ; vent qui suit la voile. Voile oubliée après 3 s sans message. À la f
   0,9 s).
 - Pas d'emplacement de corps à soi (R02 § 2.1, choix 0.1) ; `ClothingItem = Bag_ALICEpack` du jeu, sans XML à soi.
 - Observateurs : 0,1 s d'avance ajoutée à la hauteur prédite (trajet réseau moyen) ; un message de position
-  d'une voile neuve arrivé avant le message d'ouverture déclenche aussi le son d'ouverture.
+  d'une voile neuve arrivé avant le message d'ouverture déclenche aussi le son d'ouverture. Depuis la 0.1.10, la
+  copie est tenue aussi en x et y, avec sa case recalculée (R01 § 3.3 n'épinglait que z) : à l'essai multijoueur
+  local du 05/12/2026, le jeu de l'observateur la figeait en l'air (suspentes vides, pas de glissade).

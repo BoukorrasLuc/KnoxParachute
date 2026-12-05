@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.9** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.10** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `KnoxParachute` · Workshop:
 coming soon
 
 <!-- in-game animation: coming -->
@@ -54,8 +54,8 @@ lines, 5 tiles wide. Right: the canopy "breathing" in flight.*
 
 To try a given version (a tag) without the Workshop:
 
-1. On GitHub, open **Tags**, pick the version (for example `v0.1.9`) and download **Source code (zip)**.
-2. Unzip it: you get a folder `KnoxParachute-0.1.9/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+1. On GitHub, open **Tags**, pick the version (for example `v0.1.10`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `KnoxParachute-0.1.10/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
    `workshop.txt`); the rest is documentation.
 3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `KnoxParachute`:
    - Windows: `C:\Users\<name>\Zomboid\Workshop\KnoxParachute`
@@ -161,7 +161,9 @@ draws the canopies on their own.
 - Admin: nothing to set. The game's speed anti-cheat is untouched (2.5 tiles/s at most, against 20). Tip: add
   `-KnoxParachute.pos` to `ClientCommandFilter` to keep the command log clean.
 - Status: checked by an off-game multiplayer test bench (one server and three players, with up to 300 ms of latency
-  and as much jitter); not yet tried in game with several players.
+  and as much jitter). First real multiplayer test on 5 December 2026 (a local dedicated server and two games on one
+  Mac): other players did not see the jumper's body under the canopy, nor their glide. Fixed in 0.1.10 and retested
+  in game the same day: for the other player, the jumper now glides all the way down and lands at the same spot.
 
 Who does what, how to test with friends (in French): [docs/multijoueur.md](docs/multijoueur.md).
 
@@ -212,10 +214,10 @@ Full details, with the game code each point was checked against (in French): [do
   standing, even in the middle of zombies: steer before you get there.
 - If the game lags very hard, the fall animation may show for an instant, with no damage. Other players see a jumper
   with the network delay.
-- **In-game tests**: single player so far (jump from the parking garage, opening, descent, steering, landing on a roof
-  and in the street, canopy look, pose). Not yet seen in game: multiplayer, repacking, climbing over the railing,
-  opening with the K key, a night jump, and the latest fixes, which pass the off-game test benches. Details (in
-  French): [docs/essais.md](docs/essais.md).
+- **In-game tests**: single player (jump from the parking garage, opening, descent, steering, landing on a roof and in
+  the street, canopy look, pose), and one local multiplayer test (see [Multiplayer](#multiplayer)). Not yet seen in
+  game: repacking, climbing over the railing, opening with the K key, a night jump, and some earlier fixes (up to
+  0.1.9), which pass the off-game test benches. Details (in French): [docs/essais.md](docs/essais.md).
 
 ## Languages
 

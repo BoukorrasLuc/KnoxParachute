@@ -11,8 +11,14 @@
 --      et aux étages voisins (getCell():createNewGridSquare, comme le jeu quand on construit en hauteur),
 --      avec la colonne en dessous jusqu'à l'étage 1 (KP.fillBelow, 0.1.9 : sinon taches noires sur le sol).
 --   2. Chez nous, le jeu ferait tomber sa copie (elle est sur une case sans sol) puis la remonterait au
---      paquet suivant : des saccades. On la tient à la hauteur exacte reçue du serveur (prolongée avec sa
---      vitesse de descente entre deux messages), et on remet sa chute à zéro, à chaque image (OnTick).
+--      paquet suivant : des saccades. On la tient à la position exacte reçue du serveur (prolongée avec sa
+--      vitesse entre deux messages), et on remet sa chute à zéro, à chaque image (OnTick).
+--      0.1.10 : x et y aussi, et sa case recalculée. Jusqu'à la 0.1.9, seule la hauteur était tenue : le jeu ne
+--      déplaçait plus la copie pendant la descente (x et y figés au point du saut), et sa case restait celle du
+--      toit. Or le jeu ne dessine un personnage que si SA CASE est à l'écran (FBORenderCell.renderPlayer, vu pour
+--      Dragon Bloodline, Ride.keepVisible) : l'autre joueur voyait la voile avec des suspentes vides, puis le
+--      parachutiste glisser de 4,5 cases au sol après l'atterrissage (essai local du 05/12/2026). Dragon Bloodline
+--      tient de la même façon les joueurs montés des autres (pinRemote), et on les voit en vol.
 --   3. Les variables d'animation KP_Canopy et KP_CanopyGrip (pose sous la voile) ne sont pas transmises par le
 --      jeu : chaque joueur les pose lui-même sur les copies des parachutistes qu'il voit (vrai, puis faux à
 --      l'atterrissage ; KP.setCanopyPose).
@@ -138,10 +144,14 @@ function View.update()
             if r.g and z < r.g then z = r.g end
             local x, y = r.x + r.u * age, r.y + r.w * age
             if p and not p:isLocalPlayer() then
-                x, y = p:getX(), p:getY()
                 View.squaresMade = View.squaresMade + ensureSquares(r, x, y, z)
+                p:setX(x)
+                p:setY(y)
                 p:setZ(z)
+                p:setLastX(x)
+                p:setLastY(y)
                 p:setLastZ(z)
+                p:setCurrentSquareFromPosition()   -- la case d'air créée à son étage (ensureSquares), à l'écran
                 p:setFallTime(0)
                 p:setLastFallSpeed(0)
                 if p:isbFalling() then p:setbFalling(false) end
