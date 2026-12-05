@@ -214,10 +214,14 @@ Full details, with the game code each point was checked against (in French): [do
   standing, even in the middle of zombies: steer before you get there.
 - If the game lags very hard, the fall animation may show for an instant, with no damage. Other players see a jumper
   with the network delay.
+- **From high up, part of the ground can look black.** The game leaves black the squares behind your character that
+  you have never seen (its field of view; the same happens on a tall roof). Steer toward the top of the screen and the
+  ground appears. Seen in game on 5 Dec 2026; this is not the old black-square bug, fixed in 0.1.9.
 - **In-game tests**: single player (jump from the parking garage, opening, descent, steering, landing on a roof and in
   the street, canopy look, pose), and one local multiplayer test (see [Multiplayer](#multiplayer)). Not yet seen in
-  game: repacking, climbing over the railing, opening with the K key, a night jump, and some earlier fixes (up to
-  0.1.9), which pass the off-game test benches. Details (in French): [docs/essais.md](docs/essais.md).
+  game: repacking, climbing over the railing, opening with the K key, a night jump, and some earlier fixes, which
+  pass the off-game test benches. Seen in game on 5 Dec 2026: the jumper drawn all the way down (0.1.4) and no more
+  black squares on the ground (0.1.9). Details (in French): [docs/essais.md](docs/essais.md).
 
 ## Languages
 

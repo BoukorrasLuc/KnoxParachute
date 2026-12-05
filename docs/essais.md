@@ -81,12 +81,12 @@ la version chargée. À lire après un essai : `~/Zomboid/console.txt` ; une vid
 | 3e | 0.1.8, 2026-12-04 (soir), solo, `-debug`, deux séances avec Knox Visitor | journal | CHANGELOG 0.1.8 |
 | 4e | 0.1.9, 2026-12-05, multijoueur local : serveur dédié et deux jeux sur un Mac | un joueur saute, l'autre regarde | ❌ chez l'observateur : suspentes vides, pas de glissade, puis glissade d'environ 4,5 cases au sol ; corrigé en 0.1.10 (CHANGELOG 0.1.10) |
 | 5e | 0.1.10, 2026-12-05 (après-midi), multijoueur local, même installation | J1 saute de z = 8, J2 regarde à 9 cases ; relevé de la copie de J1 chez J2 toutes les 250 ms | ✅ la copie glisse (environ 0,8 case/s), sa case suit son étage en l'air, posée au point du sauteur, plus de glissade au sol, aucune erreur Lua ; corps : ✅ par le journal, ⏳ sur une image (CHANGELOG 0.1.10) |
+| 6e | 0.1.10, 2026-12-05 (soir), multijoueur local, même installation, puis J1 sans `-debug` | sauts de z = 7 au camp, en regardant vers le bas de l'écran puis en tenant la touche « haut » ; debout sur un toit de Louisville à z = 9, sans parachute ; relevé des cases (vues, lumière) | ✅ plus de carrés noirs (0.1.9), parachutiste dessiné du début à la fin (0.1.4), pilotage à la touche « haut » sans le mode debug, corps sous la voile vu chez l'autre joueur sur une image (ses jambes, pendant la descente) ; le noir derrière le parachutiste est le champ de vision du jeu ([technique.md](technique.md#rester-visible)) |
 
 ### Reste à voir en jeu
 
-- Le personnage visible du début à la fin d'un saut vers la rue (0.1.4 ; journal : `drawn from square z=…` égal à son
-  étage) ; plus de taches noires sur le sol pendant la descente (0.1.9).
-- Pilotage sans le mode debug, contre une façade, au-dessus d'une clôture et d'une maison plus basse ; aucun recul ni
+- Le personnage visible du début à la fin d'un saut vers la rue (0.1.4 ; vu au-dessus de la forêt le 05/12/2026).
+- Pilotage contre une façade, au-dessus d'une clôture et d'une maison plus basse ; aucun recul ni
   saccade (le jeu ne doit pas annuler le `setX`).
 - Enjamber la rambarde du toit du parking (tenir Intéragir) ; essayer d'avancer dans le vide ailleurs ; fenêtre d'étage.
 - K gardée enfoncée en tombant (option « Ouverture automatique » décochée) ; K au sol : aucun message.
@@ -97,5 +97,4 @@ la version chargée. À lire après un essai : `~/Zomboid/console.txt` ; une vid
 - Le parachute porté a toujours l'aspect du sac ALICE (personnage et au sol), sans erreur de vêtement au chargement ; un
   zombie campeur ou soldat en tenue du désert lâche un **sac ALICE** (0.1.6).
 - Manette ; toits en pente.
-- Multijoueur : voir [multijoueur.md](multijoueur.md#tester-à-plusieurs) ; le corps sous la voile vu sur une image de
-  jour chez l'autre joueur (0.1.10 : vérifié par le journal seulement).
+- Multijoueur : voir [multijoueur.md](multijoueur.md#tester-à-plusieurs).

@@ -63,5 +63,5 @@ bien éclairée de jour et de nuit, sons entendus une fois.
   descente, puis glissade d'environ 4,5 cases au sol. Corrigé en 0.1.10 et revu l'après-midi, même installation :
   ✅ chez l'observateur, la copie glisse pendant toute la descente (environ 0,8 case/s), sa case suit son étage en
   l'air, elle se pose au point du sauteur puis ne bouge plus ; pose et voile vues ; aucune erreur Lua. Corps sous la
-  voile : ✅ par le journal (déduit de la case courante), ⏳ sur une image (captures de nuit). Détail : CHANGELOG
-  0.1.10. Les autres essais en jeu sont en solo (CHANGELOG, 0.1.2, 0.1.4 et 0.1.8).
+  voile : ✅ par le journal (déduit de la case courante), puis ✅ sur une image le soir (ses jambes sous la voile,
+  pendant la descente, vues par l'autre joueur). Détail : CHANGELOG 0.1.10 et [essais.md](essais.md). Les autres essais en jeu sont en solo (CHANGELOG, 0.1.2, 0.1.4 et 0.1.8).

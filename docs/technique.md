@@ -115,7 +115,17 @@ Quand les pieds sont à moins d'une fois et demie la descente de la prochaine im
   le sol qu'elle cachait (`FBORenderOcclusion.isOccluded`) : des carrés noirs sur le sol autour d'un parachutiste
   haut dans le ciel, au-dessus du 2e étage (vu en jeu avec Dragon Bloodline 0.6.0, qui crée les mêmes cases). Ces
   cases ne bloquent rien. Les bancs vérifient à la fin de chaque descente qu'aucune case d'air créée à l'étage 2 ou
-  plus n'est sans case en dessous. ⏳ à voir en jeu.
+  plus n'est sans case en dessous. ✅ vu en jeu le 05/12/2026 (essai multijoueur local, avec et sans `-debug`) : plus
+  de carrés noirs dans ce que voit le parachutiste.
+- **Le noir derrière le parachutiste n'est pas un défaut du mod** (essai du 05/12/2026). De haut, la caméra montre
+  surtout le sol loin vers le haut de l'écran (environ 3 cases par étage). Si le parachutiste regarde vers le bas de
+  l'écran, ce sol est derrière lui, et le jeu le laisse noir tant qu'il ne l'a jamais vu : c'est son champ de vision
+  (relevé sur ces cases : `isSeen`, `isCouldSee` et `isCanSee` faux, lumière 0). Même chose sans parachute, debout sur
+  le toit d'un grand immeuble de Louisville à z = 9. Personnage retourné vers le haut de l'écran : les cases de son
+  étage deviennent vues et éclairées (0,96) ; saut en tenant la touche « haut » : tout le sol est dessiné dès z ≈ 6.
+  Les arbres de ces cases restent dessinés. Le mode debug n'y est pour rien (même chose sans `-debug`), la
+  téléportation non plus (même chose après 10 s sur place). Dans les captures de Dragon Bloodline, le dragon volait
+  vers le haut de l'écran : d'où le sol visible.
 - **Chez les autres joueurs** (multijoueur), même règle pour la copie du parachutiste. Chaque joueur crée les cases
   d'air autour des parachutistes qu'il voit (`KP_View`) et tient leur copie, à chaque image, à la position prédite
   (dernier message du serveur prolongé avec sa vitesse) : la hauteur depuis la 0.1.0 ; **depuis la 0.1.10**, x et y

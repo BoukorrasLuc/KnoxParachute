@@ -218,10 +218,14 @@ Tout le détail, avec le code du jeu vérifié pour chaque point : [docs/techniq
   posez debout, même au milieu des zombies : dirigez-vous avant.
 - Si le jeu rame très fort, l'animation de chute peut apparaître un instant, sans dégâts. Chez les autres joueurs, le
   parachutiste apparaît avec le retard du réseau.
+- **De haut, une partie du sol peut paraître noire.** Le jeu laisse noires les cases derrière votre personnage que vous
+  n'avez jamais vues (son champ de vision ; c'est pareil sur un toit très haut). Dirigez la voile vers le haut de
+  l'écran : le sol apparaît. Vu en jeu le 05/12/2026 ; ce n'est pas l'ancien défaut des carrés noirs, corrigé en 0.1.9.
 - **Essais en jeu** : en solo (saut du parking, ouverture, descente, pilotage, atterrissage sur un toit et dans la
   rue, aspect de la voile, pose), et un essai multijoueur local (voir [Multijoueur](#multijoueur)). Pas encore vus en
   jeu : le repliage, la rambarde enjambée, l'ouverture à la touche K, un saut de nuit, et des corrections plus
-  anciennes (jusqu'à la 0.1.9), qui passent les bancs d'essai hors jeu. Détail : [docs/essais.md](docs/essais.md).
+  anciennes, qui passent les bancs d'essai hors jeu. Vus en jeu le 05/12/2026 : le parachutiste dessiné jusqu'en bas
+  (0.1.4) et plus de carrés noirs sur le sol (0.1.9). Détail : [docs/essais.md](docs/essais.md).
 
 ## Langues
 
