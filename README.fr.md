@@ -11,7 +11,7 @@ Un parachute à porter sur le dos : vous sautez du toit d'un immeuble, la voile 
 touches de déplacement et vous vous posez sans une égratignure. On le trouve, rarement, dans le matériel de l'armée,
 ou on le coud avec un sac à dos et quelques objets du jeu.
 
-Version **0.1.10** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `KnoxParachute` · Workshop : bientôt
+Version **0.1.10** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : bientôt
 
 <!-- in-game animation: coming -->
 
@@ -155,6 +155,9 @@ Le parachute a trois états, trois objets :
 | Multiplicateur de butin du parachute | 1,0 | 0 à 5 | chance de trouver un parachute ; 0 = jamais (il faut le coudre). Meubles pas encore ouverts seulement |
 
 ## Multijoueur
+
+> **Multijoueur : en test.** Essayé sur un seul ordinateur (un serveur local et deux jeux), pas encore par des joueurs
+> sur des ordinateurs différents. Sauvegardez votre monde avant, et [signalez les bugs](#signaler-un-bug).
 
 Pour les joueurs, rien ne change : chacun voit les parachutistes en l'air, leur voile et leur pose, et entend
 l'ouverture, le vent et l'atterrissage. Le serveur change l'objet porté, empêche les dégâts de chute et vérifie chaque

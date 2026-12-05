@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.10** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.10** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
 coming soon
 
 <!-- in-game animation: coming -->
@@ -152,6 +152,9 @@ The parachute has three states, as three items:
 | Parachute loot multiplier | 1.0 | 0 to 5 | chance of finding a parachute; 0 = never (sew one). Only containers not yet opened |
 
 ## Multiplayer
+
+> **Multiplayer: in testing.** Tried on one computer (a local server and two games), not yet by players on separate
+> computers. Back up your world first, and please [report any bug](#report-a-bug).
 
 Nothing changes for players: everyone sees jumpers in the air, their canopy and their pose, and hears the opening, the
 wind and the landing. The server swaps the worn item, prevents fall damage and checks every message; each player
