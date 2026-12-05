@@ -50,6 +50,27 @@ lines, 5 tiles wide. Right: the canopy "breathing" in flight.*
 2. Main menu > Mods: tick **Knox Parachute**. Existing save: Load > the save > "Choose Mods...".
 3. It works on its own: no dependencies, no load order.
 
+<details><summary>Install a version downloaded from GitHub</summary>
+
+To try a given version (a tag) without the Workshop:
+
+1. On GitHub, open **Tags**, pick the version (for example `v0.1.9`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `KnoxParachute-0.1.9/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+   `workshop.txt`); the rest is documentation.
+3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `KnoxParachute`:
+   - Windows: `C:\Users\<name>\Zomboid\Workshop\KnoxParachute`
+   - macOS and Linux: `~/Zomboid/Workshop/KnoxParachute` (on macOS: Finder > Go > Go to Folder…)
+
+   Check the path: `Zomboid/Workshop/KnoxParachute/Contents/mods/KnoxParachute/42/mod.info`.
+4. Main menu > Mods: tick **Knox Parachute**, as above.
+
+One copy at a time: if you are subscribed on the Workshop, or an older copy is already in `Zomboid/Workshop/`,
+unsubscribe or remove it first, or the game sees the mod twice. Going back to an older version can break a save
+played with a newer one: back up your save first. In multiplayer, the server and every player need exactly this
+version: a copy taken from GitHub is not downloaded automatically.
+
+</details>
+
 ## Where to find it
 
 The surest way is to **sew** one (below). You can also find one, rarely, in army gear.
